@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Send, X } from "lucide-react";
 import { apiCompanionChat } from "../lib/api";
 import { CareerBlockId, CareerOSState, JobAgentChatMessage } from "../types/career";
@@ -23,6 +23,15 @@ export function CompanionDrawer({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -82,11 +91,16 @@ export function CompanionDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/30"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="companion-drawer-title"
+    >
       <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="font-display text-base font-bold text-slate-900">
+            <h2 id="companion-drawer-title" className="font-display text-base font-bold text-slate-900">
               Personal Career Guide
             </h2>
             <p className="text-xs text-slate-500 truncate">
@@ -145,7 +159,7 @@ export function CompanionDrawer({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4" aria-live="polite">
           {state.companionChat.map((msg) => (
             <div
               key={msg.id}
@@ -168,7 +182,7 @@ export function CompanionDrawer({
             </div>
           )}
           {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
               {error}
             </div>
           )}
@@ -182,6 +196,7 @@ export function CompanionDrawer({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            aria-label="Ask your personal career guide"
             placeholder="Tell your guide where you feel stuck..."
             className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
           />

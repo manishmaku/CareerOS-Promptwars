@@ -59,6 +59,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <Sidebar
         activeBlock={activeBlock}
         onSelectBlock={setActiveBlock}
@@ -79,6 +85,7 @@ export default function App() {
               onClick={() => setMobileMenuOpen(true)}
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
               aria-label="Open menu"
+              aria-expanded={mobileMenuOpen}
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -99,6 +106,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setProfileOpen(true)}
+              aria-expanded={profileOpen}
               className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               My Profile
@@ -106,15 +114,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCompanionOpen(true)}
+              aria-expanded={companionOpen}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
             >
-              <MessageSquare className="h-3.5 w-3.5" />
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Career Guide</span>
             </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 focus:outline-none">
           {isHome && (
             <HomeHub
               state={state}

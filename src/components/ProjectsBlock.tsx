@@ -5,6 +5,7 @@ import {
   apiFetchGitHubPortfolio,
   apiGenerateProjects,
 } from "../lib/api";
+import { safeHttpUrl } from "../lib/url";
 import { CareerOSState, GitHubCritique, ProjectIdea, ProjectStatus } from "../types/career";
 
 interface ProjectsBlockProps {
@@ -179,6 +180,7 @@ export function ProjectsBlock({
                         key={status}
                         type="button"
                         onClick={() => onUpdateProjectStatus(proj.id, status)}
+                        aria-pressed={proj.status === status}
                         className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                           proj.status === status
                             ? "bg-white text-slate-900 shadow-xs"
@@ -276,6 +278,7 @@ export function ProjectsBlock({
                 type="text"
                 value={githubInput}
                 onChange={(e) => setGithubInput(e.target.value)}
+                aria-label="Public GitHub username"
                 placeholder="GitHub username (e.g. octocat)"
                 className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
               />
@@ -289,7 +292,7 @@ export function ProjectsBlock({
             </form>
 
             {githubError && (
-              <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {githubError}
               </div>
             )}
@@ -315,13 +318,13 @@ export function ProjectsBlock({
                     </div>
                   </div>
                   <a
-                    href={state.githubData.profile.htmlUrl}
+                    href={safeHttpUrl(state.githubData.profile.htmlUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs font-medium text-blue-700 hover:underline inline-flex items-center gap-1 shrink-0"
                   >
                     <span>Profile</span>
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
 
@@ -330,7 +333,7 @@ export function ProjectsBlock({
                     <li key={repo.id} className="py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <a
-                          href={repo.url}
+                          href={safeHttpUrl(repo.url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-sm font-medium text-slate-900 hover:text-blue-700 truncate"

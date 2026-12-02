@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckSquare, ExternalLink, Plus, RefreshCw, Square, Trash2 } from "lucide-react";
 import { apiGenerateLearningPlan } from "../lib/api";
+import { safeHttpUrl } from "../lib/url";
 import { CareerOSState, LearningPlanState, SkillLevel, StudentSkill } from "../types/career";
 
 interface LearnBlockProps {
@@ -106,6 +107,7 @@ export function LearnBlock({
               type="text"
               value={newSkill}
               onChange={(e) => setNewSkill(e.target.value)}
+              aria-label="New skill name"
               placeholder="Add skill (e.g. SQL)"
               className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
             />
@@ -230,6 +232,7 @@ export function LearnBlock({
                   <button
                     type="button"
                     onClick={() => onToggleDailyTask(day.dayLabel)}
+                    aria-pressed={day.completed}
                     className="mt-0.5 shrink-0 text-slate-400 hover:text-slate-900"
                     aria-label={`Toggle ${day.dayLabel}`}
                   >
@@ -279,7 +282,7 @@ export function LearnBlock({
                 {state.learningPlan.researchSources.map((src, idx) => (
                   <li key={idx} className="py-2">
                     <a
-                      href={src.url}
+                      href={safeHttpUrl(src.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group flex items-center justify-between gap-2 text-sm font-medium text-blue-700 hover:underline"

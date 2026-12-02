@@ -350,7 +350,7 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="flex-1 overflow-y-auto p-5 space-y-4" aria-live="polite">
             {state.jobAgent.chatHistory.map((msg) => (
               <div
                 key={msg.id}
@@ -382,6 +382,7 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
+              aria-label="Practice your answer or ask Career Agent"
               placeholder="Practice your answer or ask what to work on next..."
               className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
             />

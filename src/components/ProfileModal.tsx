@@ -30,10 +30,14 @@ export function ProfileModal({
   const [form, setForm] = useState<StudentProfile>(state.profile);
 
   useEffect(() => {
-    if (open) {
-      setForm(state.profile);
-    }
-  }, [open, state.profile]);
+    if (!open) return;
+    setForm(state.profile);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, state.profile, onClose]);
 
   if (!open) return null;
 

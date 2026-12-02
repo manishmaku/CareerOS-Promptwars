@@ -1,0 +1,278 @@
+// @vitest-environment node
+import express from "express";
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ZERO_CLARITY_STARTER_STATE } from "../../src/data/initialState";
+import {
+  createApiRateLimiter,
+  isRecord,
+  isValidGitHubUsername,
+  safeHttpUrl,
+  sanitizeString,
+  securityHeaders,
+} from "../validation";
+
+const mockGenerateContent = vi.fn();
+
+vi.mock("@google/genai", () => {
+  class MockGoogleGenAI {
+    models = {
+      generateContent: mockGenerateContent,
+    };
+  }
+  return {
+    GoogleGenAI: MockGoogleGenAI,
+    ThinkingLevel: { MINIMAL: "MINIMAL", LOW: "LOW" },
+    Type: {
+      OBJECT: "OBJECT",
+      ARRAY: "ARRAY",
+      STRING: "STRING",
+      INTEGER: "INTEGER",
+    },
+  };
+});
+
+import { app } from "../../server";
+
+describe("server/validation security & sanitization helpers", () => {
+  it("validates records, string bounds, GitHub usernames, and safe HTTP URLs", () => {
+    expect(isRecord({ ok: true })).toBe(true);
+    expect(isRecord([])).toBe(false);
+    expect(isRecord(null)).toBe(false);
+
+    expect(sanitizeString("  hello  ", 3)).toBe("hel");
+    expect(sanitizeString(123)).toBe("");
+
+    expect(isValidGitHubUsername("octocat")).toBe(true);
+    expect(isValidGitHubUsername("rohan-cse-2026")).toBe(true);
+    expect(isValidGitHubUsername("-bad")).toBe(false);
+    expect(isValidGitHubUsername("bad user!")).toBe(false);
+
+    expect(safeHttpUrl("https://devpost.com/hackathons")).toBe("https://devpost.com/hackathons");
+    expect(safeHttpUrl("http://example.com/guide")).toBe("http://example.com/guide");
+    expect(safeHttpUrl("javascript:alert(1)", "https://safe.example")).toBe("https://safe.example");
+    expect(safeHttpUrl("data:text/html,hi", "https://safe.example")).toBe("https://safe.example");
+    expect(safeHttpUrl(null, "https://safe.example")).toBe("https://safe.example");
+  });
+
+  it("enforces security headers and rate limiting", async () => {
+    const testApp = express();
+    testApp.use(securityHeaders);
+    testApp.use(createApiRateLimiter({ windowMs: 60_000, maxRequests: 2, skipInTest: false }));
+    testApp.get("/ping", (_req, res) => res.json({ ok: true }));
+
+    const r1 = await request(testApp).get("/ping");
+    expect(r1.status).toBe(200);
+    expect(r1.headers["x-content-type-options"]).toBe("nosniff");
+    expect(r1.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(r1.headers["x-dns-prefetch-control"]).toBe("off");
+
+    const r2 = await request(testApp).get("/ping");
+    expect(r2.status).toBe(200);
+
+    const r3 = await request(testApp).get("/ping");
+    expect(r3.status).toBe(429);
+    expect(r3.body.error).toMatch(/Too many requests/i);
+  });
+});
+
+describe("server API validation, security headers, and extended route coverage", () => {
+  beforeEach(() => {
+    process.env.GEMINI_API_KEY = "test-key-123";
+    mockGenerateContent.mockReset();
+    vi.restoreAllMocks();
+  });
+
+  it("sets security headers, disables x-powered-by, and rejects malformed JSON or unknown routes", async () => {
+    const health = await request(app).get("/api/health");
+    expect(health.status).toBe(200);
+    expect(health.headers["x-powered-by"]).toBeUndefined();
+    expect(health.headers["x-content-type-options"]).toBe("nosniff");
+
+    const badJson = await request(app)
+      .post("/api/career/discover")
+      .set("Content-Type", "application/json")
+      .send("{invalid-json");
+    expect(badJson.status).toBe(400);
+    expect(badJson.body.error).toMatch(/Invalid JSON/i);
+
+    const notFound = await request(app).get("/api/does-not-exist");
+    expect(notFound.status).toBe(404);
+  });
+
+  it("returns 400 Bad Request for missing required payloads on career endpoints", async () => {
+    expect((await request(app).post("/api/career/discover").send({})).status).toBe(400);
+    expect((await request(app).post("/api/career/roadmap").send({})).status).toBe(400);
+    expect((await request(app).post("/api/career/learning-plan").send({})).status).toBe(400);
+    expect((await request(app).post("/api/career/projects").send({})).status).toBe(400);
+    expect((await request(app).post("/api/career/github-critique").send({})).status).toBe(400);
+    expect((await request(app).post("/api/career/opportunities").send({})).status).toBe(400);
+    expect((await request(app).post("/api/career/brain-plan").send({})).status).toBe(400);
+    expect((await request(app).post("/api/career/companion-chat").send({})).status).toBe(400);
+    expect(
+      (
+        await request(app).post("/api/career/companion-chat").send({
+          stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+          userMessage: "   ",
+        })
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await request(app).post("/api/career/job-agent").send({
+          mode: "application-kit",
+          stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+        })
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await request(app).post("/api/career/job-agent").send({
+          mode: "chat",
+          stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+          userMessage: "",
+        })
+      ).status
+    ).toBe(400);
+  });
+
+  it("handles roadmap, projects, github-critique, and search-grounded learning-plan & opportunities", async () => {
+    mockGenerateContent
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          roadmapTitle: "30-Day UI Path",
+          plainEnglishOverview: "Includes design alternative.",
+          milestones: [],
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          projects: [
+            {
+              id: "p1",
+              tier: "Open Source",
+              title: "Campus Gallery",
+              problemStatement: "Showcase photos",
+              whyMatchedToYou: "Photography + UI",
+              techStack: ["React"],
+              estimatedDays: 4,
+              githubRepoSlug: "campus-gallery",
+              buildSteps: ["Create grid"],
+              readmeTemplate: "# Campus Gallery",
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          overallVerdict: "Great start",
+          topRepoToPin: "campus-gallery",
+          improvements: ["Add screenshots"],
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          gapSummary: "Learn Flexbox",
+          recommendedCoursesSummary: "MDN",
+          skillGaps: [],
+          dailyPlan: [],
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: "- React Docs\n- MDN Web Docs",
+        candidates: [
+          {
+            groundingMetadata: {
+              groundingChunks: [
+                { web: { uri: "https://react.dev", title: "React Docs" } },
+                { web: { uri: "https://developer.mozilla.org", title: "MDN" } },
+              ],
+            },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          opportunities: [
+            {
+              id: "opp-direct",
+              title: "AI Campus Hackathon",
+              category: "Hackathon",
+              organizer: "Devpost",
+              deadlineIso: "2028-05-01",
+              locationOrFormat: "Online",
+              reward: "$500",
+              whyFit: "Beginner friendly",
+              prepTip: "Build a clean demo",
+              url: "javascript:alert(1)",
+            },
+          ],
+        }),
+        candidates: [
+          {
+            groundingMetadata: {
+              groundingChunks: [
+                { web: { uri: "https://devpost.com/hackathons", title: "Devpost" } },
+              ],
+            },
+          },
+        ],
+      });
+
+    const roadmapRes = await request(app).post("/api/career/roadmap").send({
+      profile: ZERO_CLARITY_STARTER_STATE.profile,
+      targetTrack: "Front-End UI Developer",
+    });
+    expect(roadmapRes.status).toBe(200);
+    expect(roadmapRes.body.roadmapTitle).toBe("30-Day UI Path");
+
+    const projRes = await request(app).post("/api/career/projects").send({
+      profile: ZERO_CLARITY_STARTER_STATE.profile,
+      targetTrack: "Front-End UI Developer",
+      currentSkills: ZERO_CLARITY_STARTER_STATE.skills,
+    });
+    expect(projRes.status).toBe(200);
+    expect(projRes.body.projects[0].title).toBe("Campus Gallery");
+
+    const critiqueRes = await request(app).post("/api/career/github-critique").send({
+      targetTrack: "Front-End UI Developer",
+      githubData: { profile: { login: "rohan" }, repos: [] },
+    });
+    expect(critiqueRes.status).toBe(200);
+    expect(critiqueRes.body.topRepoToPin).toBe("campus-gallery");
+
+    const learnRes = await request(app).post("/api/career/learning-plan").send({
+      profile: ZERO_CLARITY_STARTER_STATE.profile,
+      targetTrack: "Front-End UI Developer",
+      currentSkills: ZERO_CLARITY_STARTER_STATE.skills,
+    });
+    expect(learnRes.status).toBe(200);
+    expect(learnRes.body.researchSources).toHaveLength(2);
+
+    const oppRes = await request(app).post("/api/career/opportunities").send({
+      profile: ZERO_CLARITY_STARTER_STATE.profile,
+      targetTrack: "Front-End UI Developer",
+    });
+    expect(oppRes.status).toBe(200);
+    // Unsafe javascript: URL sanitized back to verified https fallback
+    expect(oppRes.body.opportunities[0].url).toBe("https://devpost.com/hackathons");
+  });
+
+  it("handles GitHub 404 and upstream outages cleanly without leaking secrets", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce({ ok: false, status: 404 } as Response)
+      .mockResolvedValueOnce({ ok: true, status: 200 } as Response);
+
+    const missing = await request(app).get("/api/github/nobody-here-999");
+    expect(missing.status).toBe(404);
+    expect(missing.body.error).toContain("not found");
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce({ ok: false, status: 502 } as Response)
+      .mockResolvedValueOnce({ ok: false, status: 502 } as Response);
+
+    const outage = await request(app).get("/api/github/octocat");
+    expect(outage.status).toBe(502);
+    expect(JSON.stringify(outage.body)).not.toContain("test-key-123");
+  });
+});

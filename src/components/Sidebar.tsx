@@ -126,6 +126,7 @@ export function Sidebar({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item.id)}
+                aria-current={active ? "page" : undefined}
                 className={`group flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition-colors ${
                   active
                     ? "bg-slate-900 text-white"
@@ -133,6 +134,7 @@ export function Sidebar({
                 }`}
               >
                 <Icon
+                  aria-hidden="true"
                   className={`h-4 w-4 shrink-0 ${
                     active ? "text-blue-300" : "text-slate-400 group-hover:text-slate-700"
                   }`}
@@ -156,6 +158,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onOpenProfileModal}
+            aria-label={`Edit profile for ${profile.name}`}
             className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600"
           >
             <img

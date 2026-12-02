@@ -50,6 +50,7 @@ export function LearnBuildHub({
           <button
             type="button"
             onClick={() => setSubTab("learn")}
+            aria-pressed={subTab === "learn"}
             className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               subTab === "learn"
                 ? "bg-white text-slate-900 shadow-xs"
@@ -61,6 +62,7 @@ export function LearnBuildHub({
           <button
             type="button"
             onClick={() => setSubTab("projects")}
+            aria-pressed={subTab === "projects"}
             className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               subTab === "projects"
                 ? "bg-white text-slate-900 shadow-xs"

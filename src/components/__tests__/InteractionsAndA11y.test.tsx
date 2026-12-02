@@ -1,0 +1,294 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import App from "../../App";
+import { ErrorBoundary } from "../ErrorBoundary";
+import { safeHttpUrl } from "../../lib/url";
+
+function ThrowingComponent(): never {
+  throw new Error("Simulated component crash");
+}
+
+describe("CareerOS comprehensive interactions, error recovery, and accessibility", () => {
+  it("sanitizes untrusted external URLs and provides ErrorBoundary crash recovery", async () => {
+    expect(safeHttpUrl("https://react.dev")).toBe("https://react.dev/");
+    expect(safeHttpUrl("http://example.com")).toBe("http://example.com/");
+    expect(safeHttpUrl("javascript:alert(1)")).toBe("#");
+    expect(safeHttpUrl("not a url")).toBe("#");
+    expect(safeHttpUrl(undefined)).toBe("#");
+
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <ErrorBoundary>
+        <ThrowingComponent />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByText(/Simulated component crash/i)).toBeInTheDocument();
+
+    rerender(
+      <ErrorBoundary>
+        <div>Healthy child</div>
+      </ErrorBoundary>
+    );
+    await user.click(screen.getByRole("button", { name: /Restore CareerOS/i }));
+    expect(screen.getByText("Healthy child")).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it("supports skip link, active nav aria-current, Journey stage navigation, weekly refresh, and error alerts", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          companionMessage: "Refreshed guidance for Rohan!",
+          currentStageTitle: "Stage 0 Explorer",
+          nextStageUnlockCondition: "Pick 1 path in Discover",
+          rightNowAction: {
+            title: "Run 10 Discover Questions",
+            reason: "Find clarity",
+            estimatedMinutes: 3,
+            targetBlock: "discover",
+          },
+          proactiveNudges: [
+            { kind: "Tip", message: "Check Discover first.", targetBlock: "discover" },
+          ],
+          weeklyPlan: [
+            {
+              id: "w-new",
+              day: "Sat",
+              task: "Complete 2-hour UI test drive",
+              outcome: "First wireframe",
+              minutes: 45,
+              linkedBlock: "projects",
+            },
+          ],
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: async () => ({ error: "Temporary Gemini delay" }),
+      } as Response);
+
+    render(<App />);
+    expect(screen.getByRole("link", { name: /Skip to main content/i })).toHaveAttribute(
+      "href",
+      "#main-content"
+    );
+
+    const nav = screen.getByRole("navigation", { name: /Main Navigation/i });
+    expect(within(nav).getByRole("button", { name: /My Home/i })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+
+    // Refresh Weekly Plan success then error alert
+    await user.click(screen.getByRole("button", { name: /Refresh Weekly Plan/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Complete 2-hour UI test drive/i)).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole("button", { name: /Refresh Weekly Plan/i }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/Temporary Gemini delay/i));
+
+    // Journey Map stage selection + navigation
+    await user.click(screen.getByRole("button", { name: /Student Journey Map/i }));
+    const buildProofStage = screen.getByRole("button", { name: /03.*Build Proof/i });
+    await user.click(buildProofStage);
+    expect(buildProofStage).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: /Open Projects/i }));
+    expect(screen.getByText(/Public GitHub Portfolio Sync/i)).toBeInTheDocument();
+  });
+
+  it("supports Roadmap filtering, step toggles, and refresh; Learn skill edits & daily toggles; Projects status & copy", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/api/career/roadmap") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            roadmapTitle: "Updated Student Roadmap",
+            plainEnglishOverview: "Includes product design pivot.",
+            milestones: [
+              {
+                id: "ms-new-1",
+                phase: "Core Foundations",
+                stepNumber: 1,
+                title: "Build 1 responsive layout",
+                simpleExplanation: "Practice layout.",
+                concreteAction: "Code a 3-card photo showcase.",
+                deliverable: "Live preview",
+                estimatedHours: 3,
+                linkedBlock: "learn",
+              },
+            ],
+          }),
+        } as Response;
+      }
+      if (url === "/api/career/learning-plan") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            gapSummary: "Learn Flexbox.",
+            skillGaps: [
+              {
+                skill: "CSS Layout",
+                currentLevel: "Beginner",
+                targetLevel: "Intermediate",
+                priority: "High",
+                whyNeeded: "Needed for UI projects.",
+                practiceExercise: "Build a 3-card grid.",
+              },
+            ],
+            dailyPlan: [
+              {
+                dayLabel: "Day 1",
+                focusTopic: "Grid Basics",
+                durationMinutes: 45,
+                task: "Create gallery grid",
+                outputCheck: "Mobile responsive",
+              },
+            ],
+            researchSummary: "Start with MDN CSS Grid.",
+            researchSources: [{ title: "MDN", url: "https://developer.mozilla.org" }],
+          }),
+        } as Response;
+      }
+      if (url === "/api/career/projects") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            projects: [
+              {
+                id: "proj-test-1",
+                tier: "Starter Stretch",
+                title: "LensVault Showcase",
+                problemStatement: "Organize student photography.",
+                whyMatchedToYou: "Photography + HTML",
+                techStack: ["React", "Tailwind"],
+                estimatedDays: 4,
+                githubRepoSlug: "lensvault",
+                buildSteps: ["Build grid"],
+                readmeTemplate: "# LensVault",
+              },
+            ],
+          }),
+        } as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({}) } as Response;
+    });
+
+    render(<App />);
+    const nav = screen.getByRole("navigation", { name: /Main Navigation/i });
+
+    // Roadmap interactions
+    await user.click(within(nav).getByRole("button", { name: /Roadmap/i }));
+    const phaseBtn = screen.getByRole("button", { name: /Phase 1/i });
+    await user.click(phaseBtn);
+    expect(phaseBtn).toHaveAttribute("aria-pressed", "true");
+    await user.click(phaseBtn); // clear filter
+
+    const step1Toggle = screen.getByRole("button", { name: /Mark step 1 done/i });
+    await user.click(step1Toggle);
+    expect(step1Toggle).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: /Refresh Roadmap/i }));
+    await waitFor(() => expect(screen.getByText("Updated Student Roadmap")).toBeInTheDocument());
+
+    // Learn & Build skill proficiency change, remove, generate plan, and daily toggle
+    await user.click(within(nav).getByRole("button", { name: /Learn & Build/i }));
+    const codingSelect = screen.getByLabelText(/Proficiency for Basic Coding/i);
+    await user.selectOptions(codingSelect, "Intermediate");
+    expect((codingSelect as HTMLSelectElement).value).toBe("Intermediate");
+
+    await user.click(screen.getByRole("button", { name: /Remove Tech & AI Product Trends/i }));
+    expect(screen.queryByText("Tech & AI Product Trends")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Refresh Skills & Courses/i }));
+    const day1Toggle = await screen.findByRole("button", { name: /Toggle Day 1/i });
+    await user.click(day1Toggle);
+    expect(day1Toggle).toHaveAttribute("aria-pressed", "true");
+
+    // Projects generate, status toggles, and copy README
+    await user.click(screen.getByRole("button", { name: /^Projects & GitHub \(/i }));
+    await user.click(screen.getByRole("button", { name: /Get New Project Ideas/i }));
+    await waitFor(() => expect(screen.getByText("LensVault Showcase")).toBeInTheDocument());
+
+    const buildingBtns = screen.getAllByRole("button", { name: "Building" });
+    await user.click(buildingBtns[0]);
+    expect(buildingBtns[0]).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: /Copy Markdown/i }));
+    await waitFor(() => expect(screen.getByText("Copied")).toBeInTheDocument());
+  });
+
+  it("supports Opportunities filters/flags/discovery and ProfileModal editing & Escape dismissal", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        opportunities: [
+          {
+            id: "opp-fresh-1",
+            title: "Google Developer Student Ideathon",
+            category: "Ideathon",
+            organizer: "GDSC",
+            deadlineIso: "2028-08-20",
+            locationOrFormat: "Remote",
+            reward: "Swag & Mentorship",
+            whyFit: "Great for 1st-year builders",
+            prepTip: "Show 1 clean UI screen",
+            url: "https://developers.google.com",
+          },
+        ],
+        sources: [],
+      }),
+    } as Response);
+
+    render(<App />);
+    const nav = screen.getByRole("navigation", { name: /Main Navigation/i });
+
+    // Opportunities remind/save/apply + fresh discovery + empty filter
+    await user.click(within(nav).getByRole("button", { name: /Opportunities/i }));
+    await user.click(screen.getAllByRole("button", { name: "Remind" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Save" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Mark Applied" })[0]);
+
+    await user.click(screen.getByRole("button", { name: /Find Fresh Events/i }));
+    await waitFor(() =>
+      expect(screen.getByText("Google Developer Student Ideathon")).toBeInTheDocument()
+    );
+
+    await user.click(screen.getAllByRole("button", { name: "Saved" })[0]);
+    expect(screen.getAllByRole("button", { name: "Saved" }).length).toBeGreaterThan(0);
+
+    // ProfileModal edit, save, and Escape dismissal
+    await user.click(screen.getByRole("button", { name: /My Profile/i }));
+    const nameInput = screen.getByLabelText(/Student Name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, "Rohan K.");
+    await user.click(screen.getByRole("button", { name: /Save Student Memory/i }));
+    expect(screen.getAllByText(/Rohan K\./i).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: /My Profile/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Career Guide Escape dismissal
+    await user.click(screen.getByRole("button", { name: /Career Guide/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});

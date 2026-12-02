@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bell, BellOff, Bookmark, Check, ExternalLink, RefreshCw } from "lucide-react";
 import { apiDiscoverOpportunities } from "../lib/api";
+import { safeHttpUrl } from "../lib/url";
 import { CareerOSState, OpportunityCategory, OpportunityItem } from "../types/career";
 
 interface OpportunitiesBlockProps {
@@ -104,6 +105,7 @@ export function OpportunitiesBlock({
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
+              aria-pressed={filter === tab}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 filter === tab
                   ? "bg-white text-slate-900 shadow-xs"
@@ -189,6 +191,7 @@ export function OpportunitiesBlock({
                     <button
                       type="button"
                       onClick={() => onToggleFlag(opp.id, "reminderEnabled")}
+                      aria-pressed={opp.reminderEnabled}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                         opp.reminderEnabled
                           ? "border-blue-600 bg-blue-50 text-blue-800"
@@ -196,9 +199,9 @@ export function OpportunitiesBlock({
                       }`}
                     >
                       {opp.reminderEnabled ? (
-                        <Bell className="h-3.5 w-3.5" />
+                        <Bell className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <BellOff className="h-3.5 w-3.5" />
+                        <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                       <span>{opp.reminderEnabled ? "Reminder On" : "Remind"}</span>
                     </button>
@@ -206,37 +209,40 @@ export function OpportunitiesBlock({
                     <button
                       type="button"
                       onClick={() => onToggleFlag(opp.id, "saved")}
+                      aria-pressed={opp.saved}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                         opp.saved
                           ? "border-slate-900 bg-slate-900 text-white"
                           : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <Bookmark className="h-3.5 w-3.5" />
+                      <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{opp.saved ? "Saved" : "Save"}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onToggleFlag(opp.id, "applied")}
+                      aria-pressed={opp.applied}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                         opp.applied
                           ? "border-emerald-600 bg-emerald-100 text-emerald-900"
                           : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{opp.applied ? "Applied" : "Mark Applied"}</span>
                     </button>
 
                     <a
-                      href={opp.url}
+                      href={safeHttpUrl(opp.url)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`Open ${opp.title} in new tab`}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
                     >
                       <span>Open</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
                 </div>

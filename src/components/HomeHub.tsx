@@ -228,6 +228,7 @@ export function HomeHub({
             <button
               type="button"
               onClick={() => setViewMode("weekly")}
+              aria-pressed={viewMode === "weekly"}
               className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === "weekly"
                   ? "bg-white text-slate-900 shadow-xs"
@@ -239,6 +240,7 @@ export function HomeHub({
             <button
               type="button"
               onClick={() => setViewMode("journey")}
+              aria-pressed={viewMode === "journey"}
               className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === "journey"
                   ? "bg-white text-slate-900 shadow-xs"
@@ -274,6 +276,7 @@ export function HomeHub({
                     <button
                       type="button"
                       onClick={() => onToggleWeeklyTask(item.id)}
+                      aria-pressed={item.completed}
                       className="mt-0.5 text-slate-400 hover:text-slate-900 shrink-0"
                       aria-label={`Toggle ${item.task}`}
                     >
@@ -366,6 +369,7 @@ export function HomeHub({
                     key={item.stage}
                     type="button"
                     onClick={() => setSelectedStage(item.stage)}
+                    aria-pressed={selected}
                     className={`rounded-xl border p-3.5 text-left transition-colors ${
                       selected
                         ? "border-slate-900 bg-slate-900 text-white"

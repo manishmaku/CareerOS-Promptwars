@@ -125,6 +125,7 @@ export function RoadmapBlock({
               key={phase}
               type="button"
               onClick={() => setPhaseFilter(active ? "All" : phase)}
+              aria-pressed={active}
               className={`rounded-xl border p-4 text-left transition-colors ${
                 active
                   ? "border-slate-900 bg-slate-900 text-white"
@@ -186,6 +187,7 @@ export function RoadmapBlock({
                 <button
                   type="button"
                   onClick={() => onToggleMilestone(ms.id)}
+                  aria-pressed={ms.completed}
                   className="mt-0.5 shrink-0 text-slate-400 hover:text-slate-900"
                   aria-label={`Mark step ${ms.stepNumber} done`}
                 >

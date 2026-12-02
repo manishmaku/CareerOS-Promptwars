@@ -235,7 +235,7 @@ export function DiscoverBlock({
           <div className="space-y-5">
             {QUICK_QUESTIONS.map((q) => (
               <div key={q.key} className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-800">
+                <label htmlFor={`discover-${q.key}`} className="block text-xs font-semibold text-slate-800">
                   {q.label}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -245,6 +245,7 @@ export function DiscoverBlock({
                       <button
                         key={opt}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setAnswers({ ...answers, [q.key]: opt })}
                         className={`rounded-md border px-2.5 py-1 text-xs transition-colors ${
                           active
@@ -258,6 +259,7 @@ export function DiscoverBlock({
                   })}
                 </div>
                 <input
+                  id={`discover-${q.key}`}
                   type="text"
                   required
                   value={answers[q.key]}
@@ -269,10 +271,11 @@ export function DiscoverBlock({
             ))}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-800">
+              <label htmlFor="discover-dreamImpact" className="block text-xs font-semibold text-slate-800">
                 10. What matters most to you in your future career?
               </label>
               <textarea
+                id="discover-dreamImpact"
                 rows={2}
                 required
                 value={answers.dreamImpact}
