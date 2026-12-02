@@ -240,7 +240,8 @@ export function useCareerOS() {
     const hasOpportunityAction = appliedCount >= 1 || activeReminders >= 2;
     const hasJobMomentum =
       state.jobAgent.applicationKit !== null &&
-      completedMilestones >= Math.max(6, totalMilestones - 1) &&
+      totalMilestones > 0 &&
+      completedMilestones >= Math.max(1, totalMilestones - 1) &&
       shippedProjects >= 1;
 
     if (hasClarity) journeyStage = 1;

@@ -19,6 +19,19 @@ CareerOS guides a student step-by-step from career confusion to career clarity a
 - **Backend Proxy:** Express (`server.ts` + `server/gemini.ts`) using `@google/genai` (`gemini-4-hydrogen` with automatic transient fallback to `gemini-3.1-flash-lite`)
 - **Secret Protection:** `GEMINI_API_KEY` is read strictly on the server via `process.env.GEMINI_API_KEY` and is never exposed in client bundles or public GitHub commits (`.env*` is gitignored).
 
+## Testing & Quality Assurance
+CareerOS includes unit, React component, and Express API integration tests powered by **Vitest**, **React Testing Library**, and **Supertest**, plus automated CI checks in `.github/workflows/ci.yml`:
+- `src/hooks/useCareerOS.test.ts` — State initialization, Incognito/corrupted storage recovery, stage progression math, and reset behavior.
+- `src/lib/api.test.ts` — Typed API client payload and error handling tests.
+- `src/components/__tests__/CareerOS.test.tsx` — End-to-end UI navigation, Discovery -> Roadmap flow, filters, dialogs, and accessibility assertions.
+- `server/__tests__/server.test.ts` — Gemini retry/error helper unit tests and Express endpoint integration tests (with mocked Gemini SDK).
+
+```bash
+npm run lint           # TypeScript type-checking
+npm test               # Run all unit, component, and API tests
+npm run test:coverage  # Run suite with v8 coverage report
+```
+
 ## Local Development
 ```bash
 npm install
