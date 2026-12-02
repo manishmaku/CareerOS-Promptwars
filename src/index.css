@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* CareerOS Signature Theme: Warm Studio Alabaster, Deep Obsidian & Electric Iris */
+@theme {
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-slate-50: #FAF7F2;
+  --color-slate-100: #F2ECE1;
+  --color-slate-200: #E4DCCF;
+  --color-slate-300: #CFC5B4;
+  --color-slate-400: #968D7F;
+  --color-slate-500: #6B6358;
+  --color-slate-600: #514A41;
+  --color-slate-700: #38322B;
+  --color-slate-800: #231F1B;
+  --color-slate-900: #16141D;
+  --color-slate-950: #0D0B12;
+
+  --color-blue-50: #F0EFFD;
+  --color-blue-100: #E2DFFA;
+  --color-blue-200: #C6C1F4;
+  --color-blue-300: #A29AEB;
+  --color-blue-600: #4F46E5;
+  --color-blue-700: #3D34C9;
+  --color-blue-800: #2F289F;
+  --color-blue-900: #221D76;
+}
+
+@layer base {
+  :root {
+    --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #FAF7F2;
+    color: #16141D;
+    background-image: radial-gradient(rgba(22, 20, 29, 0.045) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.signature-accent-bar {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #16141D 0%, #4F46E5 55%, #D97706 100%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

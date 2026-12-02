@@ -1,11 +1,29 @@
-<div align="center">
+# CareerOS — Personal AI Career Companion
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+CareerOS guides a student step-by-step from career confusion to career clarity and first-role readiness—without login walls, job-portal clutter, resume templates, or passive chatbots.
 
-  <h1>Built with AI Studio</h2>
+## Built For Students Starting From Zero
+- **Starter Journey:** Designed around a 1st-Year B.Tech CSE student who knows basic C/Python/HTML, follows Google/AI product updates, enjoys photography & videography, and does not yet know which path to choose (customizable anytime via **My Profile**).
+- **Zero Login / Incognito Friendly:** Opens straight into the interactive workspace. Student memory persists locally in the browser (`localStorage`), while all Gemini API calls run exclusively server-side.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## How All 8 CareerOS Building Blocks Fit Into 6 Simple Tabs
+1. **My Home** *(Personal AI Career Agent & End-to-End Journey)* — Tracks the student's current stage (`Stage 0` to `Stage 5`), highlights **Do This Next**, manages a weekly checklist, and surfaces deadline reminders.
+2. **Discover** *(Interest, Stream & Path Discovery)* — 10 quick tap-or-type questions about subjects, strengths, and hobbies that recommend 3 fitting streams/paths with a **2-Hour Test Drive**.
+3. **Roadmap** *(Step-by-Step Milestones)* — 4-phase milestone checklist, monthly skills/certifications, and alternative pathway guidance.
+4. **Learn & Build** *(Skill Gap Plan, Search-Grounded Courses, Projects & GitHub)* — Analyzes skill gaps, generates a 5-day study routine, pulls verified guides via Gemini Google Search grounding, creates custom + open-source project blueprints with `README.md` drafts, and critiques live public GitHub repositories.
+5. **Opportunities** *(Hackathons, Ideathons, Fellowships & Scholarships)* — Unified deadline tracker with category filters, reminders, and Google Search-grounded discovery.
+6. **Career Agent & Career Guide** *(Identity, Readiness & Proactive Mentor)* — Honest readiness gates ("learn or build first"), LinkedIn/GitHub headline & project talking points, and interactive mock practice.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Architecture & Security
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS (`src/`)
+- **Backend Proxy:** Express (`server.ts` + `server/gemini.ts`) using `@google/genai` (`gemini-4-hydrogen` with automatic transient fallback to `gemini-3.1-flash-lite`)
+- **Secret Protection:** `GEMINI_API_KEY` is read strictly on the server via `process.env.GEMINI_API_KEY` and is never exposed in client bundles or public GitHub commits (`.env*` is gitignored).
 
-</div>
+## Local Development
+```bash
+npm install
+cp .env.example .env
+# Add GEMINI_API_KEY to .env
+npm run dev
+```
+The app runs at `http://localhost:3000`.
