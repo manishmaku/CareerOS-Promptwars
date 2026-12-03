@@ -274,5 +274,86 @@ describe("server API validation, security headers, and extended route coverage",
     const outage = await request(app).get("/api/github/octocat");
     expect(outage.status).toBe(502);
     expect(JSON.stringify(outage.body)).not.toContain("test-key-123");
+
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("Network socket timeout"));
+    const crashed = await request(app).get("/api/github/octocat");
+    expect(crashed.status).toBe(500);
+    expect(crashed.body.error).toContain("Network socket timeout");
+  });
+
+  it("handles job-agent match-roles, application-kit, chat, and expired rate-limit cleanup", async () => {
+    mockGenerateContent
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          readinessSummary: "Focus on 1 visual project first.",
+          readinessStageLabel: "Stage 1 Builder",
+          matches: [
+            {
+              id: "m1",
+              roleTitle: "Frontend Design Intern",
+              companyType: "Product Startup",
+              matchLevel: "Growing Toward",
+              whyYouMatch: "HTML + photography aesthetic",
+              missingBeforeApplying: "Complete React layout project",
+              tailoredPitch: "I craft fast student tools.",
+              recommendedProjectToHighlight: "LensVault",
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          headline: "B.Tech CSE Builder | React & Visual UI",
+          resumeBullets: ["Built responsive gallery in React"],
+          outreachMessage: "Hi, I am Rohan sharing my UI build.",
+          recruiterScreeningTip: "Share live demo URL first.",
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: "Highlight your layout symmetry and keyboard accessibility.",
+      });
+
+    const matchesRes = await request(app).post("/api/career/job-agent").send({
+      mode: "match-roles",
+      stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+    });
+    expect(matchesRes.status).toBe(200);
+    expect(matchesRes.body.matches[0].roleTitle).toBe("Frontend Design Intern");
+
+    const kitRes = await request(app).post("/api/career/job-agent").send({
+      mode: "application-kit",
+      targetRole: "Frontend Design Intern",
+      stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+    });
+    expect(kitRes.status).toBe(200);
+    expect(kitRes.body.headline).toContain("B.Tech CSE");
+
+    const chatRes = await request(app).post("/api/career/job-agent").send({
+      mode: "chat",
+      targetRole: "Frontend Design Intern",
+      stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+      chatHistory: [{ role: "user", content: "How should I pitch my project?" }],
+      userMessage: "Any quick tip?",
+    });
+    expect(chatRes.status).toBe(200);
+    expect(chatRes.body.reply).toContain("keyboard accessibility");
+
+    // Verify expired entry cleanup when cache exceeds 500 IPs
+    vi.useFakeTimers();
+    const pruneApp = express();
+    pruneApp.set("trust proxy", true);
+    pruneApp.use(createApiRateLimiter({ windowMs: 1000, maxRequests: 5, skipInTest: false }));
+    pruneApp.get("/ok", (_req, res) => res.json({ ok: true }));
+
+    for (let i = 0; i <= 501; i++) {
+      const octet1 = Math.floor(i / 250) + 1;
+      const octet2 = (i % 250) + 1;
+      await request(pruneApp).get("/ok").set("X-Forwarded-For", `10.0.${octet1}.${octet2}`);
+    }
+    vi.advanceTimersByTime(1500);
+    const afterExpiry = await request(pruneApp).get("/ok").set("X-Forwarded-For", "10.9.9.9");
+    expect(afterExpiry.status).toBe(200);
+    vi.useRealTimers();
   });
 });
+

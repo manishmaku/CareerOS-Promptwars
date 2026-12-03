@@ -52,6 +52,11 @@ export function createApiRateLimiter(options?: {
     }
 
     const now = Date.now();
+    if (hits.size > 500) {
+      for (const [k, v] of hits) {
+        if (now > v.resetAt) hits.delete(k);
+      }
+    }
     const key = req.ip || req.socket.remoteAddress || "unknown";
     const entry = hits.get(key);
 

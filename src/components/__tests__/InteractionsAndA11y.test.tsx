@@ -318,10 +318,89 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
       expect(screen.getByText(/focus on 1 visual web project next/i)).toBeInTheDocument()
     );
 
-    // Career Guide Escape dismissal
+    // JobAgent readiness refresh, application kit generation & copy
+    vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          readinessSummary: "Solid momentum for 1st year.",
+          readinessStageLabel: "Stage 1 Explorer",
+          matches: [
+            {
+              id: "role-ui-1",
+              roleTitle: "Frontend Student Fellow",
+              companyType: "Open Source Fellowship",
+              matchLevel: "Growing Toward",
+              whyYouMatch: "Strong visual eye and HTML basics",
+              missingBeforeApplying: "Ship 1 interactive React UI",
+              tailoredPitch: "I design accessible web layouts.",
+              recommendedProjectToHighlight: "LensVault",
+            },
+          ],
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          headline: "1st-Year CSE | Visual UI & Frontend Builder",
+          resumeBullets: ["Built accessible student portfolio layout"],
+          outreachMessage: "Hello mentor, sharing my first UI build.",
+          recruiterScreeningTip: "Include live screenshots in README.",
+        }),
+      } as Response);
+
+    await user.click(screen.getByRole("button", { name: /Check Readiness & Next Paths/i }));
+    await waitFor(() =>
+      expect(screen.getAllByText("Frontend Student Fellow").length).toBeGreaterThan(0)
+    );
+    await user.click(screen.getByRole("button", { name: /How to Explain My Work/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/1st-Year CSE \| Visual UI & Frontend Builder/i)).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole("button", { name: /Copy Notes/i }));
+    await waitFor(() => expect(screen.getByText("Copied")).toBeInTheDocument());
+
+    // Career Guide open, Escape close, reopen, custom question error, and jump to next step
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Career Guide/i }));
+    const drawer = screen.getByRole("dialog");
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: "Guide temporarily busy" }),
+    } as Response);
+    await user.type(
+      within(drawer).getByLabelText(/Ask your personal career guide/i),
+      "What next?"
+    );
+    await user.click(within(drawer).getByRole("button", { name: /Ask personal career guide/i }));
+    await waitFor(() =>
+      expect(within(drawer).getByRole("alert")).toHaveTextContent(/Guide temporarily busy/i)
+    );
+
+    await user.click(within(drawer).getByRole("button", { name: /^Open$/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Discover tap chip and error banner handling
+    await user.click(within(nav).getByRole("button", { name: /Discover/i }));
+    await user.click(screen.getByRole("button", { name: "Mathematics & Logic" }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      json: async () => ({ error: "Discovery service cooling down" }),
+    } as Response);
+    await user.click(screen.getByRole("button", { name: /Get 3 Fitting Career Paths/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/Discovery service cooling down/i)
+    );
   });
 });
+
