@@ -100,7 +100,10 @@ export function RoadmapBlock({
           disabled={loading}
           className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 whitespace-nowrap shrink-0"
         >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw
+            aria-hidden="true"
+            className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
+          />
           <span>{loading ? "Updating Steps..." : "Refresh Roadmap"}</span>
         </button>
       </div>

@@ -19,17 +19,14 @@ import {
   PROJECTS_RESPONSE_SCHEMA,
   ROADMAP_RESPONSE_SCHEMA,
 } from "../schemas/careerSchemas.ts";
-import { isRecord, safeHttpUrl, sanitizeString } from "../validation.ts";
+import { capArray, isRecord, safeHttpUrl, sanitizeString } from "../validation.ts";
 
 export const careerRouter = Router();
 
 function formatChatHistory(chatHistory: unknown, speakerLabel: string): string {
-  if (!Array.isArray(chatHistory)) return "";
-  return chatHistory
+  return capArray<{ role?: string; content?: unknown }>(chatHistory, 20)
     .slice(-12)
-    .map((m: { role?: string; content?: unknown }) =>
-      `${m.role === "user" ? "Student" : speakerLabel}: ${sanitizeString(m.content, 800)}`
-    )
+    .map((m) => `${m.role === "user" ? "Student" : speakerLabel}: ${sanitizeString(m.content, 800)}`)
     .join("\n");
 }
 
@@ -105,7 +102,8 @@ careerRouter.post("/learning-plan", async (req, res) => {
   }
 
   try {
-    const { profile, currentSkills } = req.body;
+    const { profile } = req.body;
+    const currentSkills = capArray(req.body.currentSkills, 40);
     const targetTrack = sanitizeString(req.body.targetTrack, 180) || "General Explorer";
     const yearLabel = sanitizeString(profile.year, 120) || "student";
 
@@ -176,7 +174,8 @@ careerRouter.post("/projects", async (req, res) => {
   }
 
   try {
-    const { profile, currentSkills } = req.body;
+    const { profile } = req.body;
+    const currentSkills = capArray(req.body.currentSkills, 40);
     const targetTrack = sanitizeString(req.body.targetTrack, 180) || "General Explorer";
 
     const result = await generateStructured({

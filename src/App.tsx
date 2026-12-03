@@ -1,16 +1,31 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Menu, MessageSquare } from "lucide-react";
-import { CompanionDrawer } from "./components/CompanionDrawer";
-import { DiscoverBlock } from "./components/DiscoverBlock";
 import { HomeHub } from "./components/HomeHub";
-import { JobAgentBlock } from "./components/JobAgentBlock";
-import { LearnBuildHub } from "./components/LearnBuildHub";
-import { OpportunitiesBlock } from "./components/OpportunitiesBlock";
-import { ProfileModal } from "./components/ProfileModal";
-import { RoadmapBlock } from "./components/RoadmapBlock";
 import { Sidebar } from "./components/Sidebar";
 import { useCareerOS } from "./hooks/useCareerOS";
 import { CareerBlockId } from "./types/career";
+
+const DiscoverBlock = lazy(() =>
+  import("./components/DiscoverBlock").then((m) => ({ default: m.DiscoverBlock }))
+);
+const RoadmapBlock = lazy(() =>
+  import("./components/RoadmapBlock").then((m) => ({ default: m.RoadmapBlock }))
+);
+const LearnBuildHub = lazy(() =>
+  import("./components/LearnBuildHub").then((m) => ({ default: m.LearnBuildHub }))
+);
+const OpportunitiesBlock = lazy(() =>
+  import("./components/OpportunitiesBlock").then((m) => ({ default: m.OpportunitiesBlock }))
+);
+const JobAgentBlock = lazy(() =>
+  import("./components/JobAgentBlock").then((m) => ({ default: m.JobAgentBlock }))
+);
+const ProfileModal = lazy(() =>
+  import("./components/ProfileModal").then((m) => ({ default: m.ProfileModal }))
+);
+const CompanionDrawer = lazy(() =>
+  import("./components/CompanionDrawer").then((m) => ({ default: m.CompanionDrawer }))
+);
 
 const PAGE_TITLES: Record<CareerBlockId, string> = {
   home: "My Home",
@@ -87,7 +102,7 @@ export default function App() {
               aria-label="Open menu"
               aria-expanded={mobileMenuOpen}
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm truncate">
               <span className="font-medium text-slate-500 whitespace-nowrap shrink-0">
@@ -123,8 +138,12 @@ export default function App() {
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 focus:outline-none">
-          {isHome && (
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 focus:outline-none"
+        >
+          {isHome ? (
             <HomeHub
               state={state}
               metrics={metrics}
@@ -132,75 +151,91 @@ export default function App() {
               onToggleWeeklyTask={toggleWeeklyTask}
               onReplaceBrainPlan={replaceBrainPlan}
             />
-          )}
+          ) : (
+            <Suspense
+              fallback={
+                <div className="py-12 text-center text-xs text-slate-500" role="status">
+                  Loading workspace view...
+                </div>
+              }
+            >
+              {activeBlock === "discover" && (
+                <DiscoverBlock
+                  state={state}
+                  onSaveDiscovery={updateDiscovery}
+                  onSelectTrack={setTargetTrack}
+                  onReplaceRoadmap={replaceRoadmap}
+                  onNavigate={setActiveBlock}
+                />
+              )}
 
-          {activeBlock === "discover" && (
-            <DiscoverBlock
-              state={state}
-              onSaveDiscovery={updateDiscovery}
-              onSelectTrack={setTargetTrack}
-              onReplaceRoadmap={replaceRoadmap}
-              onNavigate={setActiveBlock}
-            />
-          )}
+              {activeBlock === "roadmap" && (
+                <RoadmapBlock
+                  state={state}
+                  onToggleMilestone={toggleMilestone}
+                  onReplaceRoadmap={replaceRoadmap}
+                  onNavigate={setActiveBlock}
+                />
+              )}
 
-          {activeBlock === "roadmap" && (
-            <RoadmapBlock
-              state={state}
-              onToggleMilestone={toggleMilestone}
-              onReplaceRoadmap={replaceRoadmap}
-              onNavigate={setActiveBlock}
-            />
-          )}
+              {isLearnOrBuild && (
+                <LearnBuildHub
+                  initialSubTab={activeBlock === "projects" ? "projects" : "learn"}
+                  state={state}
+                  onUpdateSkills={updateSkills}
+                  onReplaceLearningPlan={replaceLearningPlan}
+                  onToggleDailyTask={toggleDailyTask}
+                  onReplaceProjects={replaceProjects}
+                  onUpdateProjectStatus={updateProjectStatus}
+                  onSetGitHubData={setGitHubData}
+                  onSetGitHubCritique={setGitHubCritique}
+                />
+              )}
 
-          {isLearnOrBuild && (
-            <LearnBuildHub
-              initialSubTab={activeBlock === "projects" ? "projects" : "learn"}
-              state={state}
-              onUpdateSkills={updateSkills}
-              onReplaceLearningPlan={replaceLearningPlan}
-              onToggleDailyTask={toggleDailyTask}
-              onReplaceProjects={replaceProjects}
-              onUpdateProjectStatus={updateProjectStatus}
-              onSetGitHubData={setGitHubData}
-              onSetGitHubCritique={setGitHubCritique}
-            />
-          )}
+              {activeBlock === "opportunities" && (
+                <OpportunitiesBlock
+                  state={state}
+                  onMergeOpportunities={mergeOpportunities}
+                  onToggleFlag={toggleOpportunityFlag}
+                />
+              )}
 
-          {activeBlock === "opportunities" && (
-            <OpportunitiesBlock
-              state={state}
-              onMergeOpportunities={mergeOpportunities}
-              onToggleFlag={toggleOpportunityFlag}
-            />
-          )}
-
-          {activeBlock === "job-agent" && (
-            <JobAgentBlock
-              state={state}
-              onUpdateJobAgent={updateJobAgent}
-              onNavigate={setActiveBlock}
-            />
+              {activeBlock === "job-agent" && (
+                <JobAgentBlock
+                  state={state}
+                  onUpdateJobAgent={updateJobAgent}
+                  onNavigate={setActiveBlock}
+                />
+              )}
+            </Suspense>
           )}
         </main>
       </div>
 
-      <ProfileModal
-        open={profileOpen}
-        onClose={() => setProfileOpen(false)}
-        state={state}
-        onSaveProfile={updateProfile}
-        onClearAllData={clearAllData}
-      />
+      {profileOpen && (
+        <Suspense fallback={null}>
+          <ProfileModal
+            open={profileOpen}
+            onClose={() => setProfileOpen(false)}
+            state={state}
+            onSaveProfile={updateProfile}
+            onClearAllData={clearAllData}
+          />
+        </Suspense>
+      )}
 
-      <CompanionDrawer
-        open={companionOpen}
-        onClose={() => setCompanionOpen(false)}
-        state={state}
-        currentBlock={activeBlock}
-        onUpdateChat={setCompanionChat}
-        onNavigate={setActiveBlock}
-      />
+      {companionOpen && (
+        <Suspense fallback={null}>
+          <CompanionDrawer
+            open={companionOpen}
+            onClose={() => setCompanionOpen(false)}
+            state={state}
+            currentBlock={activeBlock}
+            onUpdateChat={setCompanionChat}
+            onNavigate={setActiveBlock}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

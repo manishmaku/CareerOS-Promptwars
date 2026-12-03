@@ -22,12 +22,12 @@ describe("CareerOS Exhaustive Button, Bar, Option & Error-Recovery Verification"
 
     // 2. Sidebar profile trigger & backdrop close + Cancel button
     await user.click(screen.getByRole("button", { name: /Edit profile for Rohan Kulkarni/i }));
-    const profileDialog = screen.getByRole("dialog");
+    const profileDialog = await screen.findByRole("dialog");
     await user.click(profileDialog); // backdrop click closes modal
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /My Profile/i }));
-    await user.click(screen.getByRole("button", { name: /^Cancel$/i }));
+    await user.click(await screen.findByRole("button", { name: /^Cancel$/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     // 3. HomeHub Journey Map: inspect all 6 stage bars (00..05)
@@ -48,7 +48,7 @@ describe("CareerOS Exhaustive Button, Bar, Option & Error-Recovery Verification"
     // Switch back to Weekly view & click "Do This Next" CTA -> goes to Discover
     await user.click(screen.getByRole("button", { name: /This Week's Plan/i }));
     await user.click(screen.getByRole("button", { name: /Go to Discover/i }));
-    expect(screen.getByText(/Find the right stream or career path/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Find the right stream or career path/i)).toBeInTheDocument();
 
     // 4. Discover: custom text typing + Gemini 3-path discovery + Roadmap pick error & retry success
     const dreamTextarea = screen.getByLabelText(/What matters most to you in your future career/i);
@@ -132,12 +132,12 @@ describe("CareerOS Exhaustive Button, Bar, Option & Error-Recovery Verification"
       status: 500,
       json: async () => ({ error: "Roadmap error test" }),
     } as Response);
-    await user.click(screen.getByRole("button", { name: /Refresh Roadmap/i }));
+    await user.click(await screen.findByRole("button", { name: /Refresh Roadmap/i }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/Roadmap error test/i));
     await user.click(screen.getByRole("button", { name: /Open Daily Plan/i }));
 
     // Learn & Build Hub: Add Skill form + error alert + sub-tab switch
-    await user.type(screen.getByLabelText(/New skill name/i), "Tailwind CSS");
+    await user.type(await screen.findByLabelText(/New skill name/i), "Tailwind CSS");
     await user.selectOptions(screen.getByLabelText(/New skill proficiency/i), "Beginner");
     await user.click(screen.getByRole("button", { name: /^Add skill$/i }));
     expect(screen.getByText("Tailwind CSS")).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe("CareerOS Exhaustive Button, Bar, Option & Error-Recovery Verification"
     // Opportunities: click every filter bar tab + verify empty Saved filter + error alert
     await user.click(within(nav).getByRole("button", { name: /Opportunities/i }));
     for (const tab of ["Hackathon", "Ideathon", "Scholarship", "Fellowship", "Saved", "All"] as const) {
-      const btn = screen.getByRole("button", { name: new RegExp(`^${tab}$`) });
+      const btn = await screen.findByRole("button", { name: new RegExp(`^${tab}$`) });
       await user.click(btn);
       expect(btn).toHaveAttribute("aria-pressed", "true");
     }
@@ -295,7 +295,7 @@ describe("CareerOS Exhaustive Button, Bar, Option & Error-Recovery Verification"
       json: async () => ({ reply: "Complete Step 1 and 1 visual layout project next." }),
     } as Response);
 
-    await user.click(screen.getByRole("button", { name: /Am I ready yet\?/i }));
+    await user.click(await screen.findByRole("button", { name: /Am I ready yet\?/i }));
     await user.click(screen.getByRole("button", { name: /Practice explaining my work/i }));
     await user.click(screen.getByRole("button", { name: /Spot my biggest gap/i }));
     await waitFor(() =>
@@ -304,7 +304,7 @@ describe("CareerOS Exhaustive Button, Bar, Option & Error-Recovery Verification"
 
     // Career Guide Drawer: preset situation pill + backdrop close
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));
-    const drawer = screen.getByRole("dialog");
+    const drawer = await screen.findByRole("dialog");
     await user.click(
       within(drawer).getByRole("button", {
         name: /How do I mix basic coding, UI trends, and photography/i,

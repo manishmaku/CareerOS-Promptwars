@@ -135,7 +135,10 @@ export function ProjectsBlock({
           disabled={loadingProjects}
           className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 whitespace-nowrap shrink-0"
         >
-          <RefreshCw className={`h-4 w-4 ${loadingProjects ? "animate-spin" : ""}`} />
+          <RefreshCw
+            aria-hidden="true"
+            className={`h-4 w-4 ${loadingProjects ? "animate-spin motion-reduce:animate-none" : ""}`}
+          />
           <span>{loadingProjects ? "Creating Ideas..." : "Get New Project Ideas"}</span>
         </button>
       </div>

@@ -101,7 +101,7 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
     await user.click(buildProofStage);
     expect(buildProofStage).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: /Open Projects/i }));
-    expect(screen.getByText(/Public GitHub Portfolio Sync/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Public GitHub Portfolio Sync/i)).toBeInTheDocument();
   });
 
   it("supports Roadmap filtering, step toggles, and refresh; Learn skill edits & daily toggles; Projects status & copy", async () => {
@@ -192,7 +192,7 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
 
     // Roadmap interactions
     await user.click(within(nav).getByRole("button", { name: /Roadmap/i }));
-    const phaseBtn = screen.getByRole("button", { name: /Phase 1/i });
+    const phaseBtn = await screen.findByRole("button", { name: /Phase 1/i });
     await user.click(phaseBtn);
     expect(phaseBtn).toHaveAttribute("aria-pressed", "true");
     await user.click(phaseBtn); // clear filter
@@ -206,7 +206,7 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
 
     // Learn & Build skill proficiency change, remove, generate plan, and daily toggle
     await user.click(within(nav).getByRole("button", { name: /Learn & Build/i }));
-    const codingSelect = screen.getByLabelText(/Proficiency for Basic Coding/i);
+    const codingSelect = await screen.findByLabelText(/Proficiency for Basic Coding/i);
     await user.selectOptions(codingSelect, "Intermediate");
     expect((codingSelect as HTMLSelectElement).value).toBe("Intermediate");
 
@@ -260,7 +260,7 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
 
     // Opportunities remind/save/apply + fresh discovery + empty filter
     await user.click(within(nav).getByRole("button", { name: /Opportunities/i }));
-    await user.click(screen.getAllByRole("button", { name: "Remind" })[0]);
+    await user.click((await screen.findAllByRole("button", { name: "Remind" }))[0]);
     await user.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await user.click(screen.getAllByRole("button", { name: "Mark Applied" })[0]);
 
@@ -274,7 +274,7 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
 
     // ProfileModal edit all fields, save, and Escape dismissal
     await user.click(screen.getByRole("button", { name: /My Profile/i }));
-    const nameInput = screen.getByLabelText(/Student Name/i);
+    const nameInput = await screen.findByLabelText(/Student Name/i);
     await user.clear(nameInput);
     await user.type(nameInput, "Rohan K.");
     await user.selectOptions(screen.getByLabelText(/Academic Stage/i), "1st Year B.Tech CSE");
@@ -301,7 +301,7 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
       json: async () => ({ error: "Readiness check paused briefly" }),
     } as Response);
     await user.click(within(nav).getByRole("button", { name: /Career Agent/i }));
-    await user.click(screen.getByRole("button", { name: /Check Readiness & Next Paths/i }));
+    await user.click(await screen.findByRole("button", { name: /Check Readiness & Next Paths/i }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(/Readiness check paused briefly/i)
     );
@@ -365,12 +365,12 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
 
     // Career Guide open, Escape close, reopen, custom question error, and jump to next step
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));
-    const drawer = screen.getByRole("dialog");
+    const drawer = await screen.findByRole("dialog");
 
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
       ok: false,
@@ -391,7 +391,7 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
 
     // Discover tap chip and error banner handling
     await user.click(within(nav).getByRole("button", { name: /Discover/i }));
-    await user.click(screen.getByRole("button", { name: "Mathematics & Logic" }));
+    await user.click(await screen.findByRole("button", { name: "Mathematics & Logic" }));
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
       ok: false,
       status: 503,

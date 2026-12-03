@@ -4,6 +4,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZERO_CLARITY_STARTER_STATE } from "../../src/data/initialState";
 import {
+  capArray,
   createApiRateLimiter,
   isRecord,
   isValidGitHubUsername,
@@ -11,6 +12,7 @@ import {
   sanitizeString,
   securityHeaders,
 } from "../validation";
+import { extractApiErrorInfo, parseJsonSafe } from "../gemini";
 
 const mockGenerateContent = vi.fn();
 
@@ -53,6 +55,28 @@ describe("server/validation security & sanitization helpers", () => {
     expect(safeHttpUrl("javascript:alert(1)", "https://safe.example")).toBe("https://safe.example");
     expect(safeHttpUrl("data:text/html,hi", "https://safe.example")).toBe("https://safe.example");
     expect(safeHttpUrl(null, "https://safe.example")).toBe("https://safe.example");
+
+    expect(capArray([1, 2, 3, 4], 2)).toEqual([1, 2]);
+    expect(capArray("not-array")).toEqual([]);
+  });
+
+  it("enforces production CSP/HSTS headers and maps Gemini error codes safely", async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    const prodApp = express();
+    prodApp.use(securityHeaders);
+    prodApp.get("/prod", (_req, res) => res.json({ ok: true }));
+    const res = await request(prodApp).get("/prod");
+    process.env.NODE_ENV = prevEnv;
+
+    expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(res.headers["strict-transport-security"]).toContain("max-age=31536000");
+
+    expect(extractApiErrorInfo(new Error("403 API_KEY_INVALID")).status).toBe(403);
+    expect(extractApiErrorInfo(new Error("429 RESOURCE_EXHAUSTED")).status).toBe(429);
+    expect(extractApiErrorInfo(new Error("503 UNAVAILABLE")).status).toBe(503);
+    expect(() => parseJsonSafe("", "test")).toThrow(/Empty response/);
+    expect(() => parseJsonSafe("{bad json", "test")).toThrow(/Could not parse/);
   });
 
   it("enforces security headers and rate limiting", async () => {

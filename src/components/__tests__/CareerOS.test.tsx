@@ -82,7 +82,7 @@ describe("CareerOS end-to-end UI flows", () => {
     const nav = screen.getByRole("navigation", { name: /Main Navigation/i });
     await user.click(within(nav).getByRole("button", { name: /Discover/i }));
 
-    expect(screen.getByText(/10 Quick Discovery Questions/i)).toBeInTheDocument();
+    expect(await screen.findByText(/10 Quick Discovery Questions/i)).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: /Get 3 Fitting Career Paths with Gemini/i })
     );
@@ -106,31 +106,31 @@ describe("CareerOS end-to-end UI flows", () => {
 
     // Learn & Build
     await user.click(within(nav).getByRole("button", { name: /Learn & Build/i }));
-    await user.type(screen.getByPlaceholderText(/Add skill/i), "Figma");
+    await user.type(await screen.findByPlaceholderText(/Add skill/i), "Figma");
     await user.click(screen.getByRole("button", { name: /Add skill/i }));
     expect(screen.getByText("Figma")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^Projects & GitHub \(/i }));
-    expect(screen.getByText(/Public GitHub Portfolio Sync/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Public GitHub Portfolio Sync/i)).toBeInTheDocument();
 
     // Opportunities including Fellowship filter
     await user.click(within(nav).getByRole("button", { name: /Opportunities/i }));
-    await user.click(screen.getByRole("button", { name: "Fellowship" }));
+    await user.click(await screen.findByRole("button", { name: "Fellowship" }));
     expect(screen.getByText(/Campus Open-Source & Product Design Fellowship/i)).toBeInTheDocument();
 
     // Career Agent student-guide view
     await user.click(within(nav).getByRole("button", { name: /Career Agent/i }));
-    expect(screen.getByText(/Student Readiness & Career Guide/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Student Readiness & Career Guide/i)).toBeInTheDocument();
     expect(screen.getByText(/Built for students, not job seekers/i)).toBeInTheDocument();
 
     // Career Guide drawer
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Close career guide drawer/i }));
 
     // My Profile modal accessibility & Reset
     await user.click(screen.getByRole("button", { name: /My Profile/i }));
-    const profileDialog = screen.getByRole("dialog");
+    const profileDialog = await screen.findByRole("dialog");
     expect(profileDialog).toBeInTheDocument();
     await user.click(within(profileDialog).getByRole("button", { name: /Reset Local Data/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -288,11 +288,11 @@ describe("CareerOS end-to-end UI flows", () => {
 
     // Learn Plan + Projects + GitHub
     await user.click(within(nav).getByRole("button", { name: /Learn & Build/i }));
-    await user.click(screen.getByRole("button", { name: /Refresh Skills & Courses/i }));
+    await user.click(await screen.findByRole("button", { name: /Refresh Skills & Courses/i }));
     await waitFor(() => expect(screen.getByText("CSS Grid")).toBeInTheDocument());
 
     await user.click(screen.getByRole("button", { name: /^Projects & GitHub \(/i }));
-    await user.click(screen.getByRole("button", { name: /Get New Project Ideas/i }));
+    await user.click(await screen.findByRole("button", { name: /Get New Project Ideas/i }));
     await waitFor(() => expect(screen.getByText("LensVault Photo Showcase")).toBeInTheDocument());
 
     await user.click(screen.getByRole("button", { name: /Sync GitHub/i }));
@@ -304,7 +304,7 @@ describe("CareerOS end-to-end UI flows", () => {
 
     // Career Agent readiness + pitch + practice
     await user.click(within(nav).getByRole("button", { name: /Career Agent/i }));
-    await user.click(screen.getByRole("button", { name: /Check Readiness & Next Paths/i }));
+    await user.click(await screen.findByRole("button", { name: /Check Readiness & Next Paths/i }));
     await waitFor(() =>
       expect(screen.getAllByText("Frontend Design Fellowship").length).toBeGreaterThan(0)
     );
@@ -322,7 +322,7 @@ describe("CareerOS end-to-end UI flows", () => {
     // Career Guide drawer situation
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));
     await user.click(
-      screen.getByRole("button", {
+      await screen.findByRole("button", {
         name: /How do I mix basic coding, UI trends, and photography/i,
       })
     );

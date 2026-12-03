@@ -134,7 +134,10 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
           disabled={loadingMatches}
           className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 whitespace-nowrap shrink-0"
         >
-          <RefreshCw className={`h-4 w-4 ${loadingMatches ? "animate-spin" : ""}`} />
+          <RefreshCw
+            aria-hidden="true"
+            className={`h-4 w-4 ${loadingMatches ? "animate-spin motion-reduce:animate-none" : ""}`}
+          />
           <span>{loadingMatches ? "Checking Readiness..." : "Check Readiness & Next Paths"}</span>
         </button>
       </div>
