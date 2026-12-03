@@ -99,7 +99,11 @@ export function OpportunitiesBlock({
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3">
-        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
+        <div
+          role="group"
+          aria-label="Filter opportunities by category"
+          className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
+        >
           {(["All", "Hackathon", "Ideathon", "Scholarship", "Fellowship", "Saved"] as const).map((tab) => (
             <button
               key={tab}

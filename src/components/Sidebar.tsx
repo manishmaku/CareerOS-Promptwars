@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   BookOpen,
   Briefcase,
@@ -5,6 +6,7 @@ import {
   Compass,
   Home,
   Map,
+  X,
 } from "lucide-react";
 import { CareerBlockId, StudentProfile } from "../types/career";
 
@@ -88,6 +90,15 @@ export function Sidebar({
     },
   ];
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseMobile();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen, onCloseMobile]);
+
   const handleSelect = (id: CareerBlockId) => {
     onSelectBlock(id);
     onCloseMobile();
@@ -103,17 +114,26 @@ export function Sidebar({
         />
       )}
       <aside
+        aria-label="Workspace sidebar"
         className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-150 lg:static lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-16 items-center border-b border-slate-200 px-6">
+        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-6">
           <button
             type="button"
             onClick={() => handleSelect("home")}
             className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             CareerOS
+          </button>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -164,6 +184,7 @@ export function Sidebar({
             <img
               src={profile.avatarUrl}
               alt={profile.name}
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-9 w-9 shrink-0 rounded-lg object-cover bg-slate-200"
             />

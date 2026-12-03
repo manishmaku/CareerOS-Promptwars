@@ -174,7 +174,11 @@ export function ProjectsBlock({
                     </h2>
                   </div>
 
-                  <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                  <div
+                    role="group"
+                    aria-label={`Project status for ${proj.title}`}
+                    className="flex items-center gap-1 rounded-lg bg-slate-100 p-1"
+                  >
                     {STATUSES.map((status) => (
                       <button
                         key={status}
@@ -304,6 +308,7 @@ export function ProjectsBlock({
                     <img
                       src={state.githubData.profile.avatarUrl}
                       alt={state.githubData.profile.name}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="h-10 w-10 rounded-lg object-cover bg-slate-100 shrink-0"
                     />

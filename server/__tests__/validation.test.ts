@@ -355,5 +355,87 @@ describe("server API validation, security headers, and extended route coverage",
     expect(afterExpiry.status).toBe(200);
     vi.useRealTimers();
   });
+
+  it("handles missing GEMINI_API_KEY and 500/503 error responses across all career endpoints cleanly", async () => {
+    delete process.env.GEMINI_API_KEY;
+    const noKeyRes = await request(app).post("/api/career/discover").send({
+      profile: ZERO_CLARITY_STARTER_STATE.profile,
+      answers: ZERO_CLARITY_STARTER_STATE.discoveryAnswers,
+    });
+    expect(noKeyRes.status).toBe(503);
+    expect(noKeyRes.body.error).toContain("GEMINI_API_KEY");
+
+    process.env.GEMINI_API_KEY = "test-key-123";
+    mockGenerateContent.mockRejectedValue(new Error("Internal model fault"));
+
+    expect(
+      (
+        await request(app).post("/api/career/roadmap").send({
+          profile: ZERO_CLARITY_STARTER_STATE.profile,
+        })
+      ).status
+    ).toBe(500);
+
+    expect(
+      (
+        await request(app).post("/api/career/learning-plan").send({
+          profile: ZERO_CLARITY_STARTER_STATE.profile,
+          currentSkills: [],
+        })
+      ).status
+    ).toBe(500);
+
+    expect(
+      (
+        await request(app).post("/api/career/projects").send({
+          profile: ZERO_CLARITY_STARTER_STATE.profile,
+          currentSkills: [],
+        })
+      ).status
+    ).toBe(500);
+
+    expect(
+      (
+        await request(app).post("/api/career/github-critique").send({
+          githubData: { profile: {}, repos: [] },
+        })
+      ).status
+    ).toBe(500);
+
+    expect(
+      (
+        await request(app).post("/api/career/opportunities").send({
+          profile: ZERO_CLARITY_STARTER_STATE.profile,
+        })
+      ).status
+    ).toBe(500);
+
+    expect(
+      (
+        await request(app).post("/api/career/brain-plan").send({
+          stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+        })
+      ).status
+    ).toBe(500);
+
+    expect(
+      (
+        await request(app).post("/api/career/companion-chat").send({
+          stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+          userMessage: "Help me pick a track",
+        })
+      ).status
+    ).toBe(500);
+
+    expect(
+      (
+        await request(app).post("/api/career/job-agent").send({
+          mode: "match-roles",
+          stateSnapshot: ZERO_CLARITY_STARTER_STATE,
+        })
+      ).status
+    ).toBe(500);
+  });
 });
+
 

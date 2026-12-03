@@ -196,6 +196,7 @@ export function HomeHub({
           <img
             src="/src/assets/images/journey_horizon_banner_1796202465540.jpg"
             alt="Campus walkway representing student progress from zero to first career"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover lg:absolute lg:inset-0"
           />
@@ -224,7 +225,11 @@ export function HomeHub({
       {/* Interactive Inner Tabs: Weekly Plan vs. Interactive Journey Map */}
       <section className="rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          <div
+            role="group"
+            aria-label="Dashboard view mode"
+            className="flex items-center gap-1 rounded-lg bg-slate-100 p-1"
+          >
             <button
               type="button"
               onClick={() => setViewMode("weekly")}

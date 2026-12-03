@@ -46,7 +46,11 @@ export function LearnBuildHub({
           <strong className="font-semibold text-slate-900">Learn & Build:</strong>{" "}
           First bridge key skills, then build a real project to prove it.
         </div>
-        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+        <div
+          role="group"
+          aria-label="Learn and build section"
+          className="flex items-center gap-1 rounded-lg bg-slate-100 p-1"
+        >
           <button
             type="button"
             onClick={() => setSubTab("learn")}

@@ -96,6 +96,9 @@ export function CompanionDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="companion-drawer-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
