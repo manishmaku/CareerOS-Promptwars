@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import App from "../../App";
@@ -272,11 +272,20 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
     await user.click(screen.getAllByRole("button", { name: "Saved" })[0]);
     expect(screen.getAllByRole("button", { name: "Saved" }).length).toBeGreaterThan(0);
 
-    // ProfileModal edit, save, and Escape dismissal
+    // ProfileModal edit all fields, save, and Escape dismissal
     await user.click(screen.getByRole("button", { name: /My Profile/i }));
     const nameInput = screen.getByLabelText(/Student Name/i);
     await user.clear(nameInput);
     await user.type(nameInput, "Rohan K.");
+    await user.selectOptions(screen.getByLabelText(/Academic Stage/i), "1st Year B.Tech CSE");
+    await user.clear(screen.getByLabelText(/Stream \/ Major/i));
+    await user.type(screen.getByLabelText(/Stream \/ Major/i), "CSE & UI");
+    await user.clear(screen.getByLabelText(/Location \/ Region/i));
+    await user.type(screen.getByLabelText(/Location \/ Region/i), "Mumbai / Remote");
+    fireEvent.change(screen.getByLabelText(/Available Study Hours/i), {
+      target: { value: "10" },
+    });
+    await user.type(screen.getByLabelText(/GitHub Username/i), "rohan-ui");
     await user.click(screen.getByRole("button", { name: /Save Student Memory/i }));
     expect(screen.getAllByText(/Rohan K\./i).length).toBeGreaterThan(0);
 
@@ -284,6 +293,30 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Career Agent chat input, quick prompts, and readiness error alert
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      json: async () => ({ error: "Readiness check paused briefly" }),
+    } as Response);
+    await user.click(within(nav).getByRole("button", { name: /Career Agent/i }));
+    await user.click(screen.getByRole("button", { name: /Check Readiness & Next Paths/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/Readiness check paused briefly/i)
+    );
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ reply: "Great start—focus on 1 visual web project next." }),
+    } as Response);
+    const agentInput = screen.getByLabelText(/Practice your answer or ask Career Agent/i);
+    await user.type(agentInput, "Should I build a photo grid first?");
+    await user.click(screen.getByRole("button", { name: /Send reply to Career Agent/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/focus on 1 visual web project next/i)).toBeInTheDocument()
+    );
 
     // Career Guide Escape dismissal
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));

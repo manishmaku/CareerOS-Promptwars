@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { createServer } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
 import { careerRouter } from "./server/routes/career.ts";
@@ -37,6 +38,8 @@ app.use("/api/*", (_req, res) => {
 });
 
 async function startServer() {
+  const httpServer = createServer(app);
+
   if (process.env.NODE_ENV !== "production") {
     process.env.DISABLE_HMR = "true";
     const { createServer: createViteServer } = await import("vite");
@@ -45,6 +48,7 @@ async function startServer() {
         middlewareMode: true,
         hmr: false,
         watch: null,
+        ws: { server: httpServer },
       },
       appType: "spa",
     });
@@ -57,7 +61,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`CareerOS server running at http://localhost:${PORT}`);
   });
 }
