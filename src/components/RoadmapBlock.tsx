@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, Circle, RefreshCw } from "lucide-react";
 import { apiGenerateRoadmap } from "../lib/api";
+import { normalizeRoadmapMilestones } from "../lib/careerUtils";
 import { CareerBlockId, CareerOSState, MilestoneItem } from "../types/career";
+import { ErrorAlert } from "./ErrorAlert";
 
 interface RoadmapBlockProps {
   state: CareerOSState;
@@ -13,14 +15,6 @@ interface RoadmapBlockProps {
   ) => void;
   onNavigate: (block: CareerBlockId) => void;
 }
-
-const VALID_BLOCKS: CareerBlockId[] = [
-  "discover",
-  "learn",
-  "projects",
-  "opportunities",
-  "job-agent",
-];
 
 export function RoadmapBlock({
   state,
@@ -63,14 +57,11 @@ export function RoadmapBlock({
     setError(null);
     try {
       const data = await apiGenerateRoadmap(state.profile, state.targetTrack);
-      const formatted: MilestoneItem[] = data.milestones.map((m) => ({
-        ...m,
-        linkedBlock: VALID_BLOCKS.includes(m.linkedBlock as CareerBlockId)
-          ? (m.linkedBlock as CareerBlockId)
-          : "learn",
-        completed: false,
-      }));
-      onReplaceRoadmap(data.roadmapTitle, data.plainEnglishOverview, formatted);
+      onReplaceRoadmap(
+        data.roadmapTitle,
+        data.plainEnglishOverview,
+        normalizeRoadmapMilestones(data.milestones)
+      );
       setPhaseFilter("All");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not generate roadmap.");
@@ -108,14 +99,7 @@ export function RoadmapBlock({
         </button>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} />
 
       {/* Visual Interactive Phase Stepper */}
       <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -166,8 +150,8 @@ export function RoadmapBlock({
           </button>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {monthlySkills.map((item, idx) => (
-            <div key={idx} className="rounded-lg border border-blue-100 bg-white px-3.5 py-2.5">
+          {monthlySkills.map((item) => (
+            <div key={item.name} className="rounded-lg border border-blue-100 bg-white px-3.5 py-2.5">
               <div className="text-sm font-semibold text-slate-900">{item.name}</div>
               <div className="text-xs text-slate-500">{item.detail}</div>
             </div>

@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, Send, X } from "lucide-react";
+import { useDialogA11y } from "../hooks/useDialogA11y";
 import { apiCompanionChat } from "../lib/api";
+import { createChatMessage } from "../lib/careerUtils";
 import { CareerBlockId, CareerOSState, JobAgentChatMessage } from "../types/career";
+import { ErrorAlert } from "./ErrorAlert";
 
 interface CompanionDrawerProps {
   open: boolean;
@@ -23,21 +26,9 @@ export function CompanionDrawer({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      previousFocus?.focus?.();
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
+  useDialogA11y(open, onClose, dialogRef);
 
   const isStarter =
     state.profile.year.toLowerCase().includes("10th") ||
@@ -59,12 +50,7 @@ export function CompanionDrawer({
     const text = (presetQuestion ?? input).trim();
     if (!text || loading) return;
 
-    const userMsg: JobAgentChatMessage = {
-      id: `cc-u-${Date.now()}`,
-      role: "user",
-      content: text,
-      createdAt: new Date().toISOString(),
-    };
+    const userMsg = createChatMessage("cc-u", "user", text);
     const nextHistory = [...state.companionChat, userMsg];
     onUpdateChat(nextHistory);
     if (!presetQuestion) setInput("");
@@ -78,21 +64,15 @@ export function CompanionDrawer({
         nextHistory.map((m) => ({ role: m.role, content: m.content })),
         text
       );
-      onUpdateChat([
-        ...nextHistory,
-        {
-          id: `cc-a-${Date.now()}`,
-          role: "assistant",
-          content: res.reply,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      onUpdateChat([...nextHistory, createChatMessage("cc-a", "assistant", res.reply)]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reach your Career Guide.");
     } finally {
       setLoading(false);
     }
   };
+
+  if (!open) return null;
 
   return (
     <div
@@ -104,7 +84,10 @@ export function CompanionDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl">
+      <div
+        ref={dialogRef}
+        className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
             <h2 id="companion-drawer-title" className="font-display text-base font-bold text-slate-900">
@@ -188,11 +171,7 @@ export function CompanionDrawer({
               Checking your milestones, skills, and deadlines...
             </div>
           )}
-          {error && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-              {error}
-            </div>
-          )}
+          <ErrorAlert message={error} compact />
         </div>
 
         <form

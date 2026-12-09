@@ -1,14 +1,10 @@
-import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  CheckCircle2,
-  CheckSquare,
-  CircleDot,
-  RefreshCw,
-  Square,
-} from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, CheckSquare, RefreshCw, Square } from "lucide-react";
+import { DESTINATION_LABELS } from "../data/journeyStages";
 import { apiRefreshBrainPlan } from "../lib/api";
 import { BrainPlanState, CareerBlockId, CareerOSState } from "../types/career";
+import { ErrorAlert } from "./ErrorAlert";
+import { JourneyMapPanel } from "./JourneyMapPanel";
 
 interface HomeHubProps {
   state: CareerOSState;
@@ -27,76 +23,6 @@ interface HomeHubProps {
   onReplaceBrainPlan: (plan: BrainPlanState) => void;
 }
 
-const DESTINATION_LABELS: Record<CareerBlockId, string> = {
-  home: "My Home",
-  journey: "My Home",
-  brain: "My Home",
-  discover: "Discover",
-  roadmap: "Roadmap",
-  learn: "Learn & Build",
-  projects: "Learn & Build",
-  opportunities: "Opportunities",
-  "job-agent": "Career Agent",
-};
-
-const JOURNEY_STAGES: Array<{
-  stage: number;
-  shortTitle: string;
-  start: string;
-  result: string;
-  block: CareerBlockId;
-  action: string;
-}> = [
-  {
-    stage: 0,
-    shortTitle: "Start Fresh",
-    start: "No idea which stream or job fits.",
-    result: "Your hours and comfort saved.",
-    block: "discover",
-    action: "Answer 10 Questions",
-  },
-  {
-    stage: 1,
-    shortTitle: "Find Fit",
-    start: "Confused by too many options.",
-    result: "3 fitting paths + 1 chosen track.",
-    block: "discover",
-    action: "Open Discover",
-  },
-  {
-    stage: 2,
-    shortTitle: "Learn Basics",
-    start: "Courses scattered across sites.",
-    result: "Daily plan + monthly skills ready.",
-    block: "learn",
-    action: "Open Learn & Build",
-  },
-  {
-    stage: 3,
-    shortTitle: "Build Proof",
-    start: "Nothing to show on GitHub yet.",
-    result: "1–2 real projects completed.",
-    block: "projects",
-    action: "Open Projects",
-  },
-  {
-    stage: 4,
-    shortTitle: "Join Events",
-    start: "Missing hackathon & aid dates.",
-    result: "Contests & scholarships tracked.",
-    block: "opportunities",
-    action: "Open Opportunities",
-  },
-  {
-    stage: 5,
-    shortTitle: "Career Ready",
-    start: "Unsure how to present your work.",
-    result: "Portfolio, pitch & readiness set.",
-    block: "job-agent",
-    action: "Open Career Agent",
-  },
-];
-
 export function HomeHub({
   state,
   metrics,
@@ -105,17 +31,18 @@ export function HomeHub({
   onReplaceBrainPlan,
 }: HomeHubProps) {
   const [viewMode, setViewMode] = useState<"weekly" | "journey">("weekly");
-  const [selectedStage, setSelectedStage] = useState<number>(metrics.journeyStage);
+  const [stageSelection, setStageSelection] = useState<{
+    forStage: number;
+    selected: number;
+  } | null>(null);
   const [loadingPlan, setLoadingPlan] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setSelectedStage(metrics.journeyStage);
-  }, [metrics.journeyStage]);
-
+  const selectedStage =
+    stageSelection && stageSelection.forStage === metrics.journeyStage
+      ? stageSelection.selected
+      : metrics.journeyStage;
   const progressPercent = Math.round((metrics.journeyStage / 5) * 100);
-  const activeStageInfo =
-    JOURNEY_STAGES.find((s) => s.stage === selectedStage) ?? JOURNEY_STAGES[metrics.journeyStage];
 
   const handleRefreshPlan = async () => {
     setLoadingPlan(true);
@@ -171,7 +98,6 @@ export function HomeHub({
             </ul>
           </div>
 
-          {/* Highlighted Do-This-Next Frame */}
           <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-1">
               <div className="text-xs font-semibold text-blue-800 tabular-nums">
@@ -213,14 +139,7 @@ export function HomeHub({
         </div>
       </section>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} />
 
       {/* Interactive Inner Tabs: Weekly Plan vs. Interactive Journey Map */}
       <section className="rounded-xl border border-slate-200 bg-white">
@@ -322,16 +241,13 @@ export function HomeHub({
               ))}
             </div>
 
-            {/* Key Reminders & Profile Memory */}
             <div className="lg:col-span-4 p-6 space-y-5 bg-slate-50/40">
               <div>
-                <h3 className="font-display text-sm font-bold text-slate-900">
-                  Key Reminders
-                </h3>
+                <h3 className="font-display text-sm font-bold text-slate-900">Key Reminders</h3>
                 <ul className="mt-2.5 space-y-2.5">
-                  {state.brainPlan.proactiveNudges.map((nudge, idx) => (
+                  {state.brainPlan.proactiveNudges.map((nudge) => (
                     <li
-                      key={idx}
+                      key={`${nudge.kind}-${nudge.message}`}
                       className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs space-y-1.5"
                     >
                       <div className="font-semibold text-amber-900">{nudge.kind}</div>
@@ -365,77 +281,14 @@ export function HomeHub({
             </div>
           </div>
         ) : (
-          /* Interactive Visual Start-to-Job Map */
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {JOURNEY_STAGES.map((item) => {
-                const done = item.stage < metrics.journeyStage;
-                const current = item.stage === metrics.journeyStage;
-                const selected = item.stage === selectedStage;
-                return (
-                  <button
-                    key={item.stage}
-                    type="button"
-                    onClick={() => setSelectedStage(item.stage)}
-                    aria-pressed={selected}
-                    className={`rounded-xl border p-3.5 text-left transition-colors ${
-                      selected
-                        ? "border-slate-900 bg-slate-900 text-white"
-                        : current
-                        ? "border-blue-600 bg-blue-50/60 text-slate-900"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs tabular-nums opacity-75">
-                        0{item.stage}
-                      </span>
-                      {done ? (
-                        <CheckCircle2
-                          className={`h-4 w-4 ${selected ? "text-emerald-300" : "text-emerald-600"}`}
-                        />
-                      ) : current ? (
-                        <CircleDot
-                          className={`h-4 w-4 ${selected ? "text-blue-300" : "text-blue-600"}`}
-                        />
-                      ) : null}
-                    </div>
-                    <div className="mt-2 text-sm font-semibold">{item.shortTitle}</div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1.5 text-sm">
-                <div className="text-xs font-mono tabular-nums text-slate-500">
-                  Stage {activeStageInfo.stage} ·{" "}
-                  {activeStageInfo.stage < metrics.journeyStage
-                    ? "Done"
-                    : activeStageInfo.stage === metrics.journeyStage
-                    ? "You are here"
-                    : "Coming up"}
-                </div>
-                <h3 className="font-display text-lg font-bold text-slate-900">
-                  {activeStageInfo.shortTitle}
-                </h3>
-                <div className="text-slate-700">
-                  <strong>Problem:</strong> {activeStageInfo.start}
-                </div>
-                <div className="text-slate-700">
-                  <strong>Result:</strong> {activeStageInfo.result}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate(activeStageInfo.block)}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
-              >
-                <span>{activeStageInfo.action}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
+          <JourneyMapPanel
+            journeyStage={metrics.journeyStage}
+            selectedStage={selectedStage}
+            onSelectStage={(stage) =>
+              setStageSelection({ forStage: metrics.journeyStage, selected: stage })
+            }
+            onNavigate={onNavigate}
+          />
         )}
       </section>
     </div>

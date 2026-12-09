@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { CheckSquare, ExternalLink, Plus, RefreshCw, Square, Trash2 } from "lucide-react";
+import { CheckSquare, ExternalLink, RefreshCw, Square } from "lucide-react";
 import { apiGenerateLearningPlan } from "../lib/api";
 import { safeHttpUrl } from "../lib/url";
-import { CareerOSState, LearningPlanState, SkillLevel, StudentSkill } from "../types/career";
+import { CareerOSState, LearningPlanState, StudentSkill } from "../types/career";
+import { ErrorAlert } from "./ErrorAlert";
+import { SkillInventoryCard } from "./SkillInventoryCard";
 
 interface LearnBlockProps {
   state: CareerOSState;
@@ -11,35 +13,14 @@ interface LearnBlockProps {
   onToggleDailyTask: (dayLabel: string) => void;
 }
 
-const LEVELS: SkillLevel[] = ["None", "Beginner", "Intermediate", "Confident"];
-
 export function LearnBlock({
   state,
   onUpdateSkills,
   onReplaceLearningPlan,
   onToggleDailyTask,
 }: LearnBlockProps) {
-  const [newSkill, setNewSkill] = useState("");
-  const [newLevel, setNewLevel] = useState<SkillLevel>("Beginner");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const handleAddSkill = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newSkill.trim();
-    if (!trimmed) return;
-    onUpdateSkills([...state.skills, { name: trimmed, level: newLevel }]);
-    setNewSkill("");
-  };
-
-  const handleChangeLevel = (idx: number, level: SkillLevel) => {
-    const next = state.skills.map((s, i) => (i === idx ? { ...s, level } : s));
-    onUpdateSkills(next);
-  };
-
-  const handleRemoveSkill = (idx: number) => {
-    onUpdateSkills(state.skills.filter((_, i) => i !== idx));
-  };
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -67,10 +48,11 @@ export function LearnBlock({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-xs font-medium text-slate-500">
-            <strong className="text-slate-900">{state.targetTrack}</strong> · {state.profile.weeklyHours} hrs/week
+            <strong className="text-slate-900">{state.targetTrack}</strong> ·{" "}
+            {state.profile.weeklyHours} hrs/week
           </div>
           <h1 className="mt-1 font-display text-2xl font-bold text-slate-900">
-            Skills to Learn & Free Courses
+            Skills to Learn &amp; Free Courses
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
             <strong>Focus rule:</strong> Fix your top gaps with short daily steps—skip long video playlists.
@@ -90,83 +72,11 @@ export function LearnBlock({
         </button>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} />
 
-      {/* Current Skills Editor + Skill Gap Table */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-          <h2 className="font-display text-base font-bold text-slate-900">
-            Your Current Skills
-          </h2>
-          <form onSubmit={handleAddSkill} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={newSkill}
-              onChange={(e) => setNewSkill(e.target.value)}
-              aria-label="New skill name"
-              placeholder="Add skill (e.g. SQL)"
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-            />
-            <select
-              value={newLevel}
-              onChange={(e) => setNewLevel(e.target.value as SkillLevel)}
-              aria-label="New skill proficiency"
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800"
-            >
-              {LEVELS.map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  {lvl}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              className="rounded-lg bg-slate-900 p-2 text-white hover:bg-slate-800 shrink-0"
-              aria-label="Add skill"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </form>
+        <SkillInventoryCard skills={state.skills} onUpdateSkills={onUpdateSkills} />
 
-          <ul className="divide-y divide-slate-100">
-            {state.skills.map((skill, idx) => (
-              <li key={`${skill.name}-${idx}`} className="flex items-center justify-between gap-2 py-2.5">
-                <span className="text-sm font-medium text-slate-800 truncate">{skill.name}</span>
-                <div className="flex items-center gap-2 shrink-0">
-                  <select
-                    value={skill.level}
-                    onChange={(e) => handleChangeLevel(idx, e.target.value as SkillLevel)}
-                    aria-label={`Proficiency for ${skill.name}`}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"
-                  >
-                    {LEVELS.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSkill(idx)}
-                    className="p-1 text-slate-400 hover:text-red-600"
-                    aria-label={`Remove ${skill.name}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Skill Gap Analysis Table */}
         <div className="lg:col-span-8 rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="border-b border-slate-200 px-6 py-4 flex items-center justify-between">
             <h2 className="font-display text-base font-bold text-slate-900">
@@ -183,8 +93,8 @@ export function LearnBlock({
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {state.learningPlan.skillGaps.map((gap, i) => (
-                <div key={i} className="p-5 space-y-1.5">
+              {state.learningPlan.skillGaps.map((gap) => (
+                <div key={gap.skill} className="p-5 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">{gap.skill}</h3>
                     <div className="text-xs font-mono tabular-nums text-slate-600">
@@ -212,7 +122,6 @@ export function LearnBlock({
         </div>
       </div>
 
-      {/* 5-Day Daily Learning Plan + Search-Grounded Research Recommendations */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-200 px-6 py-4 flex items-center justify-between">
@@ -270,7 +179,7 @@ export function LearnBlock({
               Verified via Gemini Google Search Grounding
             </div>
             <h2 className="mt-1 font-display text-base font-bold text-slate-900">
-              Recommended Research & Guides
+              Recommended Research &amp; Guides
             </h2>
           </div>
 
@@ -282,8 +191,8 @@ export function LearnBlock({
             <div className="border-t border-slate-100 pt-4 space-y-2">
               <div className="text-xs font-semibold text-slate-700">Direct Study Sources</div>
               <ul className="divide-y divide-slate-100">
-                {state.learningPlan.researchSources.map((src, idx) => (
-                  <li key={idx} className="py-2">
+                {state.learningPlan.researchSources.map((src) => (
+                  <li key={src.url} className="py-2">
                     <a
                       href={safeHttpUrl(src.url)}
                       target="_blank"

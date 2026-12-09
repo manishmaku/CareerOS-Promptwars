@@ -1,3 +1,4 @@
+import type { Response } from "express";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 
 let cachedClient: GoogleGenAI | null = null;
@@ -79,6 +80,11 @@ export function extractApiErrorInfo(err: unknown): { status: number; message: st
   return { status: 500, message: parsedMessage };
 }
 
+export function sendApiError(res: Response, err: unknown): void {
+  const { status, message } = extractApiErrorInfo(err);
+  res.status(status).json({ error: message });
+}
+
 function isRetryableError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? "");
   return (
@@ -149,6 +155,28 @@ export async function generateStructured<T>(params: {
       },
     });
     return parseJsonSafe<T>(response.text, "CareerOS structured output");
+  });
+}
+
+export async function generateTextReply(params: {
+  systemInstruction: string;
+  contents: string;
+  fallback: string;
+}): Promise<string> {
+  return withRetry(async (modelName) => {
+    const ai = getGeminiClient();
+    const isLite = modelName === MODEL_FALLBACK;
+    const response = await ai.models.generateContent({
+      model: modelName,
+      contents: params.contents,
+      config: {
+        systemInstruction: params.systemInstruction,
+        thinkingConfig: {
+          thinkingLevel: isLite ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+        },
+      },
+    });
+    return response.text ?? params.fallback;
   });
 }
 

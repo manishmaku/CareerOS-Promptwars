@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LearnBlock } from "./LearnBlock";
 import { ProjectsBlock } from "./ProjectsBlock";
 import {
@@ -34,10 +34,12 @@ export function LearnBuildHub({
   onSetGitHubCritique,
 }: LearnBuildHubProps) {
   const [subTab, setSubTab] = useState<"learn" | "projects">(initialSubTab);
+  const [prevInitialTab, setPrevInitialTab] = useState(initialSubTab);
 
-  useEffect(() => {
+  if (prevInitialTab !== initialSubTab) {
+    setPrevInitialTab(initialSubTab);
     setSubTab(initialSubTab);
-  }, [initialSubTab]);
+  }
 
   return (
     <div className="space-y-6">

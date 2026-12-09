@@ -3,6 +3,7 @@ import { Bell, BellOff, Bookmark, Check, ExternalLink, RefreshCw } from "lucide-
 import { apiDiscoverOpportunities } from "../lib/api";
 import { safeHttpUrl } from "../lib/url";
 import { CareerOSState, OpportunityCategory, OpportunityItem } from "../types/career";
+import { ErrorAlert } from "./ErrorAlert";
 
 interface OpportunitiesBlockProps {
   state: CareerOSState;
@@ -91,14 +92,7 @@ export function OpportunitiesBlock({
         </button>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} />
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3">

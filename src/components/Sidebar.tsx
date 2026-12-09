@@ -123,7 +123,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => handleSelect("home")}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             CareerOS
           </button>
@@ -179,7 +179,7 @@ export function Sidebar({
             type="button"
             onClick={onOpenProfileModal}
             aria-label={`Edit profile for ${profile.name}`}
-            className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600"
+            className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-slate-100"
           >
             <img
               src={profile.avatarUrl}

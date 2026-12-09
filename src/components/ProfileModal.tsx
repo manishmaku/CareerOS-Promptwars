@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { ShieldCheck, Trash2, X } from "lucide-react";
+import { useDialogA11y } from "../hooks/useDialogA11y";
 import { CareerOSState, StudentProfile } from "../types/career";
 
 interface ProfileModalProps {
@@ -28,20 +29,17 @@ export function ProfileModal({
   onClearAllData,
 }: ProfileModalProps) {
   const [form, setForm] = useState<StudentProfile>(state.profile);
+  const [wasOpen, setWasOpen] = useState(open);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
+  if (open && !wasOpen) {
+    setWasOpen(true);
     setForm(state.profile);
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      previousFocus?.focus?.();
-    };
-  }, [open, state.profile, onClose]);
+  } else if (!open && wasOpen) {
+    setWasOpen(false);
+  }
+
+  useDialogA11y(open, onClose, dialogRef);
 
   if (!open) return null;
 
@@ -61,7 +59,10 @@ export function ProfileModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+      <div
+        ref={dialogRef}
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 id="profile-modal-title" className="font-display text-lg font-bold text-slate-900">

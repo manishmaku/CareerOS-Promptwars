@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { extractApiErrorInfo } from "../gemini.ts";
+import { sendApiError } from "../gemini.ts";
 import { isValidGitHubUsername } from "../validation.ts";
 
 export const githubRouter = Router();
@@ -86,7 +86,6 @@ githubRouter.get("/:username", async (req, res) => {
         })),
     });
   } catch (err) {
-    const { status, message } = extractApiErrorInfo(err);
-    res.status(status).json({ error: message });
+    sendApiError(res, err);
   }
 });

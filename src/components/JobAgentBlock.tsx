@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, Compass, RefreshCw, Send } from "lucide-react";
-import { apiJobAgentChat, apiJobAgentKit, apiJobAgentMatches } from "../lib/api";
+import { useState } from "react";
+import { ArrowRight, Check, Compass, Copy, RefreshCw } from "lucide-react";
+import { apiJobAgentKit, apiJobAgentMatches } from "../lib/api";
 import { CareerBlockId, CareerOSState } from "../types/career";
+import { ErrorAlert } from "./ErrorAlert";
+import { ReadinessCoachPanel } from "./ReadinessCoachPanel";
 
 interface JobAgentBlockProps {
   state: CareerOSState;
@@ -12,17 +14,12 @@ interface JobAgentBlockProps {
 export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentBlockProps) {
   const [loadingMatches, setLoadingMatches] = useState(false);
   const [loadingKitFor, setLoadingKitFor] = useState<string | null>(null);
-  const [selectedRole, setSelectedRole] = useState<string>(
-    state.jobAgent.matches[0]?.roleTitle || `${state.targetTrack} Intern`
-  );
-  const [chatInput, setChatInput] = useState("");
-  const [loadingChat, setLoadingChat] = useState(false);
+  const [customRole, setCustomRole] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiedGuide, setCopiedGuide] = useState(false);
 
-  useEffect(() => {
-    setSelectedRole(state.jobAgent.matches[0]?.roleTitle || `${state.targetTrack} Intern`);
-  }, [state.targetTrack, state.jobAgent.matches]);
+  const selectedRole =
+    customRole ?? (state.jobAgent.matches[0]?.roleTitle || `${state.targetTrack} Intern`);
 
   const handleRefreshMatches = async () => {
     setLoadingMatches(true);
@@ -34,7 +31,7 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
         readinessStageLabel: res.readinessStageLabel,
         matches: res.matches,
       });
-      if (res.matches[0]) setSelectedRole(res.matches[0].roleTitle);
+      setCustomRole(res.matches[0]?.roleTitle ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not check readiness right now.");
     } finally {
@@ -44,7 +41,7 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
 
   const handleGeneratePitchGuide = async (roleTitle: string) => {
     setLoadingKitFor(roleTitle);
-    setSelectedRole(roleTitle);
+    setCustomRole(roleTitle);
     setError(null);
     try {
       const kit = await apiJobAgentKit(state, roleTitle);
@@ -53,48 +50,6 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
       setError(err instanceof Error ? err.message : "Could not build intro talking points.");
     } finally {
       setLoadingKitFor(null);
-    }
-  };
-
-  const handleSendCoach = async (e: React.FormEvent, quickPrompt?: string) => {
-    e.preventDefault();
-    const messageText = (quickPrompt ?? chatInput).trim();
-    if (!messageText || loadingChat) return;
-
-    const userMsg = {
-      id: `u-${Date.now()}`,
-      role: "user" as const,
-      content: messageText,
-      createdAt: new Date().toISOString(),
-    };
-    const nextHistory = [...state.jobAgent.chatHistory, userMsg];
-    onUpdateJobAgent({ chatHistory: nextHistory });
-    if (!quickPrompt) setChatInput("");
-    setLoadingChat(true);
-    setError(null);
-
-    try {
-      const res = await apiJobAgentChat(
-        state,
-        selectedRole,
-        nextHistory.map((m) => ({ role: m.role, content: m.content })),
-        messageText
-      );
-      onUpdateJobAgent({
-        chatHistory: [
-          ...nextHistory,
-          {
-            id: `a-${Date.now()}`,
-            role: "assistant",
-            content: res.reply,
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reach Career Agent.");
-    } finally {
-      setLoadingChat(false);
     }
   };
 
@@ -163,14 +118,7 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
         </button>
       </section>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Target Roles & How to Explain Your Work */}
@@ -278,8 +226,8 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
                   How to Explain What You Learned &amp; Built
                 </div>
                 <ul className="mt-2 space-y-1.5 text-sm text-slate-700 list-disc list-inside">
-                  {state.jobAgent.applicationKit.resumeBullets.map((b, i) => (
-                    <li key={i}>{b}</li>
+                  {state.jobAgent.applicationKit.resumeBullets.map((b) => (
+                    <li key={b}>{b}</li>
                   ))}
                 </ul>
               </div>
@@ -301,104 +249,12 @@ export function JobAgentBlock({ state, onUpdateJobAgent, onNavigate }: JobAgentB
           )}
         </div>
 
-        {/* Right: Guided Readiness & Practice Drills */}
-        <div className="lg:col-span-5 flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden h-[600px]">
-          <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="font-display text-base font-bold text-slate-900">
-              Student Readiness &amp; Mock Practice
-            </h2>
-            <p className="text-xs text-slate-500 truncate">
-              Focus: <strong className="text-slate-700">{selectedRole}</strong>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
-            <button
-              type="button"
-              onClick={(e) =>
-                handleSendCoach(
-                  e,
-                  "Be honest: what exact 2 skills or project steps should I finish before aiming for internships or fellowships?"
-                )
-              }
-              className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Am I ready yet?
-            </button>
-            <button
-              type="button"
-              onClick={(e) =>
-                handleSendCoach(
-                  e,
-                  `Ask me 1 realistic beginner question about "${
-                    state.projects[0]?.title || state.targetTrack
-                  }" and coach my answer.`
-                )
-              }
-              className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Practice explaining my work
-            </button>
-            <button
-              type="button"
-              onClick={(e) =>
-                handleSendCoach(
-                  e,
-                  "What is the biggest gap holding me back this month, and how do I fix it?"
-                )
-              }
-              className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Spot my biggest gap
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-5 space-y-4" aria-live="polite">
-            {state.jobAgent.chatHistory.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`max-w-[88%] rounded-xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                    msg.role === "user"
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            ))}
-            {loadingChat && (
-              <div className="text-xs text-slate-500">
-                Checking your roadmap, skills, and projects...
-              </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={(e) => handleSendCoach(e)}
-            className="border-t border-slate-200 p-3 flex items-center gap-2"
-          >
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              aria-label="Practice your answer or ask Career Agent"
-              placeholder="Practice your answer or ask what to work on next..."
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loadingChat || !chatInput.trim()}
-              className="rounded-lg bg-slate-900 p-2.5 text-white hover:bg-slate-800 disabled:opacity-50 shrink-0"
-              aria-label="Send reply to Career Agent"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
-        </div>
+        <ReadinessCoachPanel
+          state={state}
+          selectedRole={selectedRole}
+          onUpdateChat={(chatHistory) => onUpdateJobAgent({ chatHistory })}
+          onError={setError}
+        />
       </div>
     </div>
   );

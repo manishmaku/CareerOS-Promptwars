@@ -21,11 +21,11 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
-  return data as T;
+  return data;
 }
 
 export async function apiDiscoverInterests(
@@ -67,7 +67,11 @@ export async function apiFetchGitHubPortfolio(username: string): Promise<{
   repos: GitHubRepoSummary[];
 }> {
   const res = await fetch(`/api/github/${encodeURIComponent(username.trim())}`);
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as {
+    profile: GitHubUserSummary;
+    repos: GitHubRepoSummary[];
+    error?: string;
+  };
   if (!res.ok) {
     throw new Error(data.error || "Could not load GitHub profile.");
   }

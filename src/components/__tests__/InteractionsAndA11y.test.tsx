@@ -363,9 +363,18 @@ describe("CareerOS comprehensive interactions, error recovery, and accessibility
     await user.click(screen.getByRole("button", { name: /Copy Notes/i }));
     await waitFor(() => expect(screen.getByText("Copied")).toBeInTheDocument());
 
-    // Career Guide open, Escape close, reopen, custom question error, and jump to next step
+    // Career Guide open, Tab/Shift+Tab focus trap, Escape close, reopen, custom question error, and jump to next step
     await user.click(screen.getByRole("button", { name: /Career Guide/i }));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    const initialDrawer = await screen.findByRole("dialog");
+    const closeGuideBtn = within(initialDrawer).getByRole("button", {
+      name: /Close career guide drawer/i,
+    });
+    const guideInput = within(initialDrawer).getByLabelText(/Ask your personal career guide/i);
+    closeGuideBtn.focus();
+    await user.tab({ shift: true });
+    expect(guideInput).toHaveFocus();
+    await user.tab();
+    expect(closeGuideBtn).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
